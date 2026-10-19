@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
-import com.afterlifevault.app.ui.login.LoginScreen
+import com.afterlifevault.app.ui.login.AuthCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
 class MainActivity : ComponentActivity() {
@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             AfterLifeVaultTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    LoginScreen(
+                    AuthCoordinator(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

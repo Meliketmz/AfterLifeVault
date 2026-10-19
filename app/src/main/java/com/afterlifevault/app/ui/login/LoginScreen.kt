@@ -1,7 +1,6 @@
 package com.afterlifevault.app.ui.login
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
@@ -56,22 +56,37 @@ import com.afterlifevault.app.ui.theme.VaultSurface
 
 @Composable
 fun LoginScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {}
 ) {
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var recoveryInput by remember { mutableStateOf("") }
+    var hasAttemptedSubmit by remember { mutableStateOf(false) }
+
+    val isPasswordValid = password.length >= 12
+    val showPasswordError = hasAttemptedSubmit && !isPasswordValid
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(VaultDarkBg)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
+            .padding(24.dp)
     ) {
+        // Geri Butonu
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.TopStart)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Geri",
+                tint = VaultPrimary
+            )
+        }
+
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -97,7 +112,7 @@ fun LoginScreen(
             Text(
                 text = "Kasanıza erişmek için parolanızı girin",
                 fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                color = Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center
             )
 
@@ -108,7 +123,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = VaultSurface
+                    containerColor = VaultSurface.copy(alpha = 0.85f)
                 )
             ) {
                 Column(
@@ -121,8 +136,18 @@ fun LoginScreen(
                         onValueChange = { password = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Parola / PIN") },
-                        placeholder = { Text("••••••••") },
+                        placeholder = { Text("••••••••••••") },
                         singleLine = true,
+                        isError = showPasswordError,
+                        supportingText = {
+                            if (showPasswordError) {
+                                Text(
+                                    text = "Parola en az 12 karakter olmalıdır",
+                                    color = Color(0xFFFF6B6B),
+                                    fontSize = 12.sp
+                                )
+                            }
+                        },
                         shape = RoundedCornerShape(12.dp),
                         leadingIcon = {
                             Icon(
@@ -156,7 +181,12 @@ fun LoginScreen(
 
                     // Giris Yap Butonu
                     Button(
-                        onClick = { /* UI sadece */ },
+                        onClick = {
+                            hasAttemptedSubmit = true
+                            if (isPasswordValid) {
+                                // Giriş Yap İşlemi
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -262,7 +292,7 @@ fun LoginScreen(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = false)
 @Composable
 fun LoginScreenPreview() {
     AfterLifeVaultTheme {
