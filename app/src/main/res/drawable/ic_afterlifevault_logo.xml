@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="500"
+    android:viewportHeight="500">
+
+    <!-- Koyu Lacivert Arka Plan -->
+    <path
+        android:pathData="M40,0 H460 A40,40 0 0,1 500,40 V460 A40,40 0 0,1 460,500 H40 A40,40 0 0,1 0,460 V40 A40,40 0 0,1 40,0 Z"
+        android:fillColor="#0A111A" />
+
+    <!-- Logo Grubu -->
+    <group
+        android:translateY="30">
+
+        <!-- Üst Kilit Halkası -->
+        <path
+            android:pathData="M180,250 V190 A70,70 0 0,1 320,190 V250"
+            android:strokeWidth="35"
+            android:strokeColor="#00F2FE"
+            android:strokeLineCap="round" />
+
+        <!-- Sonsuzluk İşareti (Gövde) -->
+        <path
+            android:pathData="M250,250 C180,180 80,180 80,280 C80,380 180,380 250,280 C320,180 420,180 420,280 C420,380 320,380 250,280 Z"
+            android:strokeWidth="45"
+            android:strokeColor="#00E5FF"
+            android:strokeLineJoin="round" />
+
+        <!-- Orta Kilit Gövdesi Birleşimi (Koyu Alan) -->
+        <path
+            android:pathData="M225,240 L275,240 L285,290 L215,290 Z"
+            android:fillColor="#0A111A" />
+
+        <!-- Anahtar Deliği Dış -->
+        <path
+            android:pathData="M250,233 A12,12 0 1,1 249.9,233 Z"
+            android:fillColor="#00F2FE" />
+        <path
+            android:pathData="M243,252 L257,252 L262,275 L238,275 Z"
+            android:fillColor="#00F2FE" />
+
+        <!-- İç Anahtar Deliği -->
+        <path
+            android:pathData="M250,237 A8,8 0 1,1 249.9,237 Z"
+            android:fillColor="#0A111A" />
+        <path
+            android:pathData="M246,250 L254,250 L257,270 L243,270 Z"
+            android:fillColor="#0A111A" />
+
+    </group>
+</vector>
