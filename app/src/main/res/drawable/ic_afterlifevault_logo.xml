@@ -2,52 +2,34 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="200dp"
     android:height="200dp"
-    android:viewportWidth="500"
-    android:viewportHeight="500">
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
 
-    <!-- Koyu Lacivert Arka Plan -->
     <path
-        android:pathData="M40,0 H460 A40,40 0 0,1 500,40 V460 A40,40 0 0,1 460,500 H40 A40,40 0 0,1 0,460 V40 A40,40 0 0,1 40,0 Z"
-        android:fillColor="#0A111A" />
+        android:fillColor="#071B2E"
+        android:pathData="M268,48 H756 C878,48 976,146 976,268 V756 C976,878 878,976 756,976 H268 C146,976 48,878 48,756 V268 C48,146 146,48 268,48 Z" />
 
-    <!-- Logo Grubu -->
-    <group
-        android:translateY="30">
+    <path
+        android:pathData="M390,492 L390,388 C390,292 438,240 512,240 C586,240 634,292 634,388 L634,492"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#22E2E1"
+        android:strokeWidth="74"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 
-        <!-- Üst Kilit Halkası -->
-        <path
-            android:pathData="M180,250 V190 A70,70 0 0,1 320,190 V250"
-            android:strokeWidth="35"
-            android:strokeColor="#00F2FE"
-            android:strokeLineCap="round" />
+    <path
+        android:fillColor="#22E2E1"
+        android:pathData="M512,402 C529.1,402 543,415.9 543,433 C543,450.1 529.1,464 512,464 C494.9,464 481,450.1 481,433 C481,415.9 494.9,402 512,402 Z" />
 
-        <!-- Sonsuzluk İşareti (Gövde) -->
-        <path
-            android:pathData="M250,250 C180,180 80,180 80,280 C80,380 180,380 250,280 C320,180 420,180 420,280 C420,380 320,380 250,280 Z"
-            android:strokeWidth="45"
-            android:strokeColor="#00E5FF"
-            android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#22E2E1"
+        android:pathData="M494,453 L530,453 L548,525 L476,525 Z" />
 
-        <!-- Orta Kilit Gövdesi Birleşimi (Koyu Alan) -->
-        <path
-            android:pathData="M225,240 L275,240 L285,290 L215,290 Z"
-            android:fillColor="#0A111A" />
-
-        <!-- Anahtar Deliği Dış -->
-        <path
-            android:pathData="M250,233 A12,12 0 1,1 249.9,233 Z"
-            android:fillColor="#00F2FE" />
-        <path
-            android:pathData="M243,252 L257,252 L262,275 L238,275 Z"
-            android:fillColor="#00F2FE" />
-
-        <!-- İç Anahtar Deliği -->
-        <path
-            android:pathData="M250,237 A8,8 0 1,1 249.9,237 Z"
-            android:fillColor="#0A111A" />
-        <path
-            android:pathData="M246,250 L254,250 L257,270 L243,270 Z"
-            android:fillColor="#0A111A" />
-
-    </group>
+    <path
+        android:pathData="M167,620 C167,488 305,453 416,541 C455,572 485,602 512,630 C539,602 569,572 608,541 C719,453 857,488 857,620 C857,752 719,787 608,699 C569,668 539,638 512,610 C485,638 455,668 416,699 C305,787 167,752 167,620"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#22E2E1"
+        android:strokeWidth="104"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

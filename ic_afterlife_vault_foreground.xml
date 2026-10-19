@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+
+    <!-- Foreground only, suitable as a base for an Adaptive Icon foreground -->
+    <path
+        android:pathData="M390,492 L390,388 C390,292 438,240 512,240 C586,240 634,292 634,388 L634,492"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#22E2E1"
+        android:strokeWidth="74"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <path
+        android:fillColor="#22E2E1"
+        android:pathData="M512,402
+            C529.1,402 543,415.9 543,433
+            C543,450.1 529.1,464 512,464
+            C494.9,464 481,450.1 481,433
+            C481,415.9 494.9,402 512,402 Z" />
+
+    <path
+        android:fillColor="#22E2E1"
+        android:pathData="M494,453 L530,453 L548,525 L476,525 Z" />
+
+    <path
+        android:pathData="M167,620
+            C167,488 305,453 416,541
+            C455,572 485,602 512,630
+            C539,602 569,572 608,541
+            C719,453 857,488 857,620
+            C857,752 719,787 608,699
+            C569,668 539,638 512,610
+            C485,638 455,668 416,699
+            C305,787 167,752 167,620"
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#22E2E1"
+        android:strokeWidth="104"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
