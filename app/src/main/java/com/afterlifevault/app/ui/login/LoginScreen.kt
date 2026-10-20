@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -75,6 +77,21 @@ fun LoginScreen(
 
     val isPasswordValid = password.length >= 12
     val showPasswordError = hasAttemptedSubmit && !isPasswordValid
+
+    val submitLogin = {
+        hasAttemptedSubmit = true
+        if (isPasswordValid && !isLoading) {
+            isLoading = true
+            isAuthFailed = false
+            coroutineScope.launch {
+                val success = onLoginVerify(password)
+                isLoading = false
+                if (!success) {
+                    isAuthFailed = true
+                }
+            }
+        }
+    }
 
     Box(
         modifier = modifier
@@ -185,7 +202,13 @@ fun LoginScreen(
                             }
                         },
                         visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { submitLogin() }
+                        ),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = VaultPrimary,
                             unfocusedBorderColor = Color.Gray.copy(alpha = 0.4f),
@@ -200,20 +223,7 @@ fun LoginScreen(
 
                     // Giris Yap Butonu (Yukleniyor durumunda devre disi kalir)
                     Button(
-                        onClick = {
-                            hasAttemptedSubmit = true
-                            if (isPasswordValid && !isLoading) {
-                                isLoading = true
-                                isAuthFailed = false
-                                coroutineScope.launch {
-                                    val success = onLoginVerify(password)
-                                    isLoading = false
-                                    if (!success) {
-                                        isAuthFailed = true
-                                    }
-                                }
-                            }
-                        },
+                        onClick = { submitLogin() },
                         enabled = !isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
