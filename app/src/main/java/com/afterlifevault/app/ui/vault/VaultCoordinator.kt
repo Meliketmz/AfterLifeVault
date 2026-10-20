@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.documents.DocumentsCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
@@ -15,21 +16,28 @@ import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 // =============================================================
 
 private enum class VaultDestination {
+
+    // Kasam ana ekranı
     VAULT,
-    MESSAGES
+
+    // Mesaj emanetleri
+    MESSAGES,
+
+    // Belge emanetleri
+    DOCUMENTS
 }
 
 
 // =============================================================
 // KASA MODÜLÜNÜ YÖNETEN COORDINATOR
 //
-// Şimdilik:
-// Kasam → Mesajlar
-// Mesajlar → Kasam
+// Şu anda:
 //
-// bağlantısını yönetiyor.
+// Kasam
+// ├── Mesajlar
+// └── Belgeler
 //
-// Diğer kategoriler hazırlandıkça buraya eklenecek.
+// ekranları arasındaki geçişleri yönetiyor.
 // =============================================================
 
 @Composable
@@ -45,7 +53,10 @@ fun VaultCoordinator(
     // ---------------------------------------------------------
 
     var currentDestination by remember {
-        mutableStateOf(VaultDestination.VAULT)
+
+        mutableStateOf(
+            VaultDestination.VAULT
+        )
     }
 
 
@@ -56,7 +67,7 @@ fun VaultCoordinator(
     when (currentDestination) {
 
         // -----------------------------------------------------
-        // KASAM
+        // KASAM ANA EKRANI
         // -----------------------------------------------------
 
         VaultDestination.VAULT -> {
@@ -66,23 +77,29 @@ fun VaultCoordinator(
                 // Alt menü - Ana Sayfa
                 onHomeClick = onHomeClick,
 
+
                 // Zaten Kasam ekranındayız.
                 onVaultClick = {
+
                     currentDestination =
                         VaultDestination.VAULT
                 },
+
 
                 // Ortadaki + butonu
                 onAddVaultItemClick =
                     onAddVaultItemClick,
 
+
                 // Alt menü - Vekiller
                 onTrustedContactsClick =
                     onTrustedContactsClick,
 
+
                 // Alt menü - Profil
                 onProfileClick =
                     onProfileClick,
+
 
                 // ---------------------------------------------
                 // KASAM KATEGORİLERİ
@@ -92,7 +109,10 @@ fun VaultCoordinator(
 
                     when (moduleId) {
 
+                        // =====================================
                         // MESAJLAR
+                        // =====================================
+
                         "messages" -> {
 
                             currentDestination =
@@ -100,9 +120,21 @@ fun VaultCoordinator(
                         }
 
 
+                        // =====================================
+                        // BELGELER
+                        // =====================================
+
+                        "documents" -> {
+
+                            currentDestination =
+                                VaultDestination.DOCUMENTS
+                        }
+
+
                         // Diğer kategorilerin ekranlarını
-                        // hazırladığımızda buraya eklenecek.
+                        // hazırladıkça buraya eklenecek.
                         else -> {
+
                             // Şimdilik işlem yok.
                         }
                     }
@@ -112,15 +144,30 @@ fun VaultCoordinator(
 
 
         // -----------------------------------------------------
-        // MESAJLAR MODÜLÜ
+        // MESAJLAR
         // -----------------------------------------------------
 
         VaultDestination.MESSAGES -> {
 
             MessagesCoordinator(
 
-                // Mesajlar ekranındaki geri butonuna
-                // basıldığında tekrar Kasam açılır.
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
+                }
+            )
+        }
+
+
+        // -----------------------------------------------------
+        // BELGELER
+        // -----------------------------------------------------
+
+        VaultDestination.DOCUMENTS -> {
+
+            DocumentsCoordinator(
+
                 onBackToVault = {
 
                     currentDestination =
@@ -133,7 +180,7 @@ fun VaultCoordinator(
 
 
 // =============================================================
-// KASAM → MESAJLAR AKIŞINI TEST ETMEK İÇİN PREVIEW
+// PREVIEW
 // =============================================================
 
 @Preview(
