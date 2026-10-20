@@ -15,7 +15,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -247,22 +246,6 @@ fun LoginScreen(
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Biyometrik Giris Alternatifi
-                    IconButton(
-                        onClick = { /* Biyometrik UI tetikleyici */ },
-                        enabled = !isLoading,
-                        modifier = Modifier.padding(top = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Fingerprint,
-                            contentDescription = "Biyometrik Giriş",
-                            tint = VaultPrimary,
-                            modifier = Modifier.size(36.dp)
-                        )
                     }
                 }
             }
