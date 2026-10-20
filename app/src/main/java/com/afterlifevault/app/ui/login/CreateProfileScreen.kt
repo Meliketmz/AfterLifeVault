@@ -50,7 +50,7 @@ import com.afterlifevault.app.ui.theme.VaultSurface
 @Composable
 fun CreateProfileScreen(
     modifier: Modifier = Modifier,
-    onProfileCreated: () -> Unit,
+    onProfileCreated: (String, String, String) -> Unit,
     onBack: () -> Unit
 ) {
     var firstName by remember { mutableStateOf("") }
@@ -251,7 +251,7 @@ fun CreateProfileScreen(
                         onClick = {
                             hasAttemptedSubmit = true
                             if (isFormValid) {
-                                onProfileCreated()
+                                onProfileCreated(firstName, lastName, password)
                             }
                         },
                         modifier = Modifier
@@ -291,6 +291,6 @@ fun getCustomTextFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 fun CreateProfileScreenPreview() {
     com.afterlifevault.app.ui.theme.AfterLifeVaultTheme {
-        CreateProfileScreen(onProfileCreated = {}, onBack = {})
+        CreateProfileScreen(onProfileCreated = { _, _, _ -> }, onBack = {})
     }
 }

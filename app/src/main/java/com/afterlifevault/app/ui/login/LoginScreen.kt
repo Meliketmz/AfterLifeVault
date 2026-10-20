@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,10 +55,12 @@ import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import com.afterlifevault.app.ui.theme.VaultDarkBg
 import com.afterlifevault.app.ui.theme.VaultPrimary
 import com.afterlifevault.app.ui.theme.VaultSurface
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
     modifier: Modifier = Modifier,
+    onLoginVerify: suspend (String) -> Boolean = { false },
     onBack: () -> Unit = {}
 ) {
     var password by remember { mutableStateOf("") }
@@ -64,6 +68,10 @@ fun LoginScreen(
     var showResetDialog by remember { mutableStateOf(false) }
     var recoveryInput by remember { mutableStateOf("") }
     var hasAttemptedSubmit by remember { mutableStateOf(false) }
+    var isAuthFailed by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    val coroutineScope = rememberCoroutineScope()
 
     val isPasswordValid = password.length >= 12
     val showPasswordError = hasAttemptedSubmit && !isPasswordValid
@@ -76,6 +84,7 @@ fun LoginScreen(
         // Geri Butonu
         IconButton(
             onClick = onBack,
+            enabled = !isLoading,
             modifier = Modifier.align(Alignment.TopStart)
         ) {
             Icon(
@@ -133,16 +142,26 @@ fun LoginScreen(
                     // Parola Girdisi
                     OutlinedTextField(
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = {
+                            password = it
+                            isAuthFailed = false
+                        },
+                        enabled = !isLoading,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Parola / PIN") },
                         placeholder = { Text("••••••••••••") },
                         singleLine = true,
-                        isError = showPasswordError,
+                        isError = showPasswordError || isAuthFailed,
                         supportingText = {
                             if (showPasswordError) {
                                 Text(
                                     text = "Parola en az 12 karakter olmalıdır",
+                                    color = Color(0xFFFF6B6B),
+                                    fontSize = 12.sp
+                                )
+                            } else if (isAuthFailed) {
+                                Text(
+                                    text = "Hatalı parola! Lütfen tekrar deneyin.",
                                     color = Color(0xFFFF6B6B),
                                     fontSize = 12.sp
                                 )
@@ -179,14 +198,23 @@ fun LoginScreen(
 
                     Spacer(modifier = Modifier.height(20.dp))
 
-                    // Giris Yap Butonu
+                    // Giris Yap Butonu (Yukleniyor durumunda devre disi kalir)
                     Button(
                         onClick = {
                             hasAttemptedSubmit = true
-                            if (isPasswordValid) {
-                                // Giriş Yap İşlemi
+                            if (isPasswordValid && !isLoading) {
+                                isLoading = true
+                                isAuthFailed = false
+                                coroutineScope.launch {
+                                    val success = onLoginVerify(password)
+                                    isLoading = false
+                                    if (!success) {
+                                        isAuthFailed = true
+                                    }
+                                }
                             }
                         },
+                        enabled = !isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -196,11 +224,19 @@ fun LoginScreen(
                             contentColor = VaultDarkBg
                         )
                     ) {
-                        Text(
-                            text = "Giriş Yap",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                color = VaultDarkBg,
+                                strokeWidth = 2.5.dp
+                            )
+                        } else {
+                            Text(
+                                text = "Giriş Yap",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -208,6 +244,7 @@ fun LoginScreen(
                     // Biyometrik Giris Alternatifi
                     IconButton(
                         onClick = { /* Biyometrik UI tetikleyici */ },
+                        enabled = !isLoading,
                         modifier = Modifier.padding(top = 4.dp)
                     ) {
                         Icon(
@@ -224,7 +261,8 @@ fun LoginScreen(
 
             // Parolami Sifirla Linki
             TextButton(
-                onClick = { showResetDialog = true }
+                onClick = { showResetDialog = true },
+                enabled = !isLoading
             ) {
                 Text(
                     text = "Parolamı Sıfırla",

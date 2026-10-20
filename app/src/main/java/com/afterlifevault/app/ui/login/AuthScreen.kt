@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.afterlifevault.app.R
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
@@ -28,21 +30,21 @@ enum class AuthRoute {
 @Composable
 fun AuthCoordinator(
     modifier: Modifier = Modifier,
-    // TODO: Bu deger ileride ViewModel veya DataStore üzerinden gelecek
-    hasExistingProfile: Boolean = false 
+    viewModel: AuthViewModel = viewModel()
 ) {
+    val hasProfile by viewModel.hasProfileState.collectAsState()
     var currentRoute by remember { mutableStateOf(AuthRoute.Welcome) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Ortak Arka Plan Görseli (background.svg'den dönüştürüldü)
+        // Ortak Arka Plan Görseli
         Image(
             painter = painterResource(id = R.drawable.login_background),
             contentDescription = "Vault Background",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
-        
-        // Metinlerin okunabilirliğini artırmak için yarı saydam karartma
+
+        // Karartma katmani
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -54,7 +56,7 @@ fun AuthCoordinator(
                 AuthRoute.Welcome -> {
                     WelcomeSelectionScreen(
                         onUseVaultClick = {
-                            if (hasExistingProfile) {
+                            if (hasProfile) {
                                 currentRoute = AuthRoute.Login
                             } else {
                                 currentRoute = AuthRoute.CreateProfile
@@ -67,15 +69,20 @@ fun AuthCoordinator(
                 }
                 AuthRoute.CreateProfile -> {
                     CreateProfileScreen(
-                        onProfileCreated = {
-                            // Profil olusturulduktan sonra girise yonlendir
-                            currentRoute = AuthRoute.Login
+                        onProfileCreated = { firstName, lastName, rawPassword ->
+                            // Jetpack DataStore ve EncryptedSharedPreferences ile kaydet
+                            viewModel.createProfile(firstName, lastName, rawPassword) {
+                                currentRoute = AuthRoute.Login
+                            }
                         },
                         onBack = { currentRoute = AuthRoute.Welcome }
                     )
                 }
                 AuthRoute.Login -> {
                     LoginScreen(
+                        onLoginVerify = { inputPassword ->
+                            viewModel.verifyPassword(inputPassword)
+                        },
                         onBack = { currentRoute = AuthRoute.Welcome }
                     )
                 }
