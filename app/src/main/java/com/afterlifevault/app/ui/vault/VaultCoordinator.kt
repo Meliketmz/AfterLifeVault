@@ -8,33 +8,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.afterlifevault.app.ui.documents.DocumentsCoordinator
 import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
+import com.afterlifevault.app.ui.media.MediaCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
 
-// =============================================================
-// KASA MODÜLÜ İÇİN EKRANLAR
-// =============================================================
-
 private enum class VaultDestination {
 
-    // Kasam ana ekranı
     VAULT,
 
-    // Son İstekler
     LAST_WISHES,
 
-    // Mesaj emanetleri
     MESSAGES,
 
-    // Belge emanetleri
+    MEDIA,
+
     DOCUMENTS
 }
 
-
-// =============================================================
-// KASA MODÜLÜNÜ YÖNETEN COORDINATOR
-// =============================================================
 
 @Composable
 fun VaultCoordinator(
@@ -52,21 +43,20 @@ fun VaultCoordinator(
     }
 
 
-    // =========================================================
-    // EKRAN YÖNETİMİ
-    // =========================================================
+    when (
+        currentDestination
+    ) {
 
-    when (currentDestination) {
-
-        // -----------------------------------------------------
-        // KASAM ANA EKRANI
-        // -----------------------------------------------------
+        // =====================================================
+        // KASAM
+        // =====================================================
 
         VaultDestination.VAULT -> {
 
             VaultScreen(
 
-                onHomeClick = onHomeClick,
+                onHomeClick =
+                    onHomeClick,
 
                 onVaultClick = {
 
@@ -85,11 +75,9 @@ fun VaultCoordinator(
 
                 onModuleClick = { moduleId ->
 
-                    when (moduleId) {
-
-                        // =====================================
-                        // SON İSTEKLER
-                        // =====================================
+                    when (
+                        moduleId
+                    ) {
 
                         "last_wishes" -> {
 
@@ -98,10 +86,6 @@ fun VaultCoordinator(
                         }
 
 
-                        // =====================================
-                        // MESAJLAR
-                        // =====================================
-
                         "messages" -> {
 
                             currentDestination =
@@ -109,9 +93,12 @@ fun VaultCoordinator(
                         }
 
 
-                        // =====================================
-                        // BELGELER
-                        // =====================================
+                        "media" -> {
+
+                            currentDestination =
+                                VaultDestination.MEDIA
+                        }
+
 
                         "documents" -> {
 
@@ -121,9 +108,7 @@ fun VaultCoordinator(
 
 
                         else -> {
-
-                            // Diğer kategoriler hazırlandıkça
-                            // buraya eklenecek.
+                            // Diğer kategoriler daha sonra eklenecek.
                         }
                     }
                 }
@@ -131,9 +116,9 @@ fun VaultCoordinator(
         }
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // SON İSTEKLER
-        // -----------------------------------------------------
+        // =====================================================
 
         VaultDestination.LAST_WISHES -> {
 
@@ -148,9 +133,9 @@ fun VaultCoordinator(
         }
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // MESAJLAR
-        // -----------------------------------------------------
+        // =====================================================
 
         VaultDestination.MESSAGES -> {
 
@@ -165,9 +150,26 @@ fun VaultCoordinator(
         }
 
 
-        // -----------------------------------------------------
+        // =====================================================
+        // FOTOĞRAF / VIDEO
+        // =====================================================
+
+        VaultDestination.MEDIA -> {
+
+            MediaCoordinator(
+
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
+                }
+            )
+        }
+
+
+        // =====================================================
         // BELGELER
-        // -----------------------------------------------------
+        // =====================================================
 
         VaultDestination.DOCUMENTS -> {
 
@@ -183,10 +185,6 @@ fun VaultCoordinator(
     }
 }
 
-
-// =============================================================
-// PREVIEW
-// =============================================================
 
 @Preview(
     name = "Vault Demo",
