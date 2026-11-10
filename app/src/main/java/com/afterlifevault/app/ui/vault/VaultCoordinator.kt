@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.afterlifevault.app.ui.documents.DocumentsCoordinator
+import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
@@ -20,6 +21,9 @@ private enum class VaultDestination {
     // Kasam ana ekranı
     VAULT,
 
+    // Son İstekler
+    LAST_WISHES,
+
     // Mesaj emanetleri
     MESSAGES,
 
@@ -30,14 +34,6 @@ private enum class VaultDestination {
 
 // =============================================================
 // KASA MODÜLÜNÜ YÖNETEN COORDINATOR
-//
-// Şu anda:
-//
-// Kasam
-// ├── Mesajlar
-// └── Belgeler
-//
-// ekranları arasındaki geçişleri yönetiyor.
 // =============================================================
 
 @Composable
@@ -47,10 +43,6 @@ fun VaultCoordinator(
     onTrustedContactsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
 ) {
-
-    // ---------------------------------------------------------
-    // ŞU ANDA HANGİ EKRANDAYIZ?
-    // ---------------------------------------------------------
 
     var currentDestination by remember {
 
@@ -74,40 +66,37 @@ fun VaultCoordinator(
 
             VaultScreen(
 
-                // Alt menü - Ana Sayfa
                 onHomeClick = onHomeClick,
 
-
-                // Zaten Kasam ekranındayız.
                 onVaultClick = {
 
                     currentDestination =
                         VaultDestination.VAULT
                 },
 
-
-                // Ortadaki + butonu
                 onAddVaultItemClick =
                     onAddVaultItemClick,
 
-
-                // Alt menü - Vekiller
                 onTrustedContactsClick =
                     onTrustedContactsClick,
 
-
-                // Alt menü - Profil
                 onProfileClick =
                     onProfileClick,
-
-
-                // ---------------------------------------------
-                // KASAM KATEGORİLERİ
-                // ---------------------------------------------
 
                 onModuleClick = { moduleId ->
 
                     when (moduleId) {
+
+                        // =====================================
+                        // SON İSTEKLER
+                        // =====================================
+
+                        "last_wishes" -> {
+
+                            currentDestination =
+                                VaultDestination.LAST_WISHES
+                        }
+
 
                         // =====================================
                         // MESAJLAR
@@ -131,13 +120,29 @@ fun VaultCoordinator(
                         }
 
 
-                        // Diğer kategorilerin ekranlarını
-                        // hazırladıkça buraya eklenecek.
                         else -> {
 
-                            // Şimdilik işlem yok.
+                            // Diğer kategoriler hazırlandıkça
+                            // buraya eklenecek.
                         }
                     }
+                }
+            )
+        }
+
+
+        // -----------------------------------------------------
+        // SON İSTEKLER
+        // -----------------------------------------------------
+
+        VaultDestination.LAST_WISHES -> {
+
+            LastWishesCoordinator(
+
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
                 }
             )
         }
