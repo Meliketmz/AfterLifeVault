@@ -35,18 +35,24 @@ val demoVaultItems = listOf(
         recipient = "Ayşe Şen"
     ),
 
+    // =========================================================
+    // 1. TAPU BELGESİ
+    // =========================================================
+
     VaultItemUiModel(
         id = "vault_2",
         title = "Tapu Belgesi",
         type = "Belge",
         date = "05.08.2026",
         shortLabel = "B",
-        description = "Önemli mülkiyet belgesinin güvenli kopyası.",
+        description =
+            "Beylikdüzü'ndeki taşınmaza ait tapu belgesinin güvenli kopyası.",
         content =
-            "Bu emanet, gerektiğinde yetkilendirilmiş alıcının erişebilmesi " +
-                    "için kasaya eklenen tapu belgesini içermektedir.",
-        recipient = "Yetkili Alıcı",
-        fileName = "tapu_belgesi.pdf"
+            "Bu emanet Beylikdüzü'ndeki taşınmaza ait tapu belgesini içerir. " +
+                    "Yalnızca belirlenen erişim koşulları tamamlandığında " +
+                    "yetkilendirilmiş kişi tarafından görüntülenebilir.",
+        recipient = "Elif Temiz",
+        fileName = "beylikduzu_tapu_belgesi.pdf"
     ),
 
     VaultItemUiModel(
@@ -55,7 +61,8 @@ val demoVaultItems = listOf(
         type = "Dijital Hesap",
         date = "20.07.2026",
         shortLabel = "D",
-        description = "Dijital hesaplar için bırakılan kullanım talimatları.",
+        description =
+            "Dijital hesaplar için bırakılan kullanım talimatları.",
         content =
             "Sosyal medya hesaplarım için doğrudan parola saklanmamaktadır. " +
                     "Bu emanet, hesaplarla ilgili hangi işlemlerin yapılmasını " +
@@ -69,7 +76,8 @@ val demoVaultItems = listOf(
         type = "Sigorta",
         date = "14.07.2026",
         shortLabel = "S",
-        description = "Sigorta poliçesine ait güvenli belge.",
+        description =
+            "Sigorta poliçesine ait güvenli belge.",
         content =
             "Acil durumda başvurulması gereken sigorta poliçesi ve ilgili " +
                     "bilgiler bu emanet içerisinde saklanmaktadır.",
@@ -83,7 +91,8 @@ val demoVaultItems = listOf(
         type = "Özel Not",
         date = "02.07.2026",
         shortLabel = "N",
-        description = "Acil durumda okunması için bırakılan not.",
+        description =
+            "Acil durumda okunması için bırakılan not.",
         content =
             "Bu not yalnızca belirlenen güvenlik koşulları tamamlandığında " +
                     "yetkilendirilmiş kişiye açılmalıdır. Öncelikle ailemle " +
@@ -97,7 +106,8 @@ val demoVaultItems = listOf(
         type = "Finans",
         date = "27.06.2026",
         shortLabel = "K",
-        description = "Dijital varlıklarla ilgili erişim ve işlem talimatları.",
+        description =
+            "Dijital varlıklarla ilgili erişim ve işlem talimatları.",
         content =
             "Bu kayıt doğrudan özel anahtar veya parola içermez. Dijital " +
                     "varlıklara ilişkin izlenmesi gereken adımlar ve gerekli " +
@@ -111,7 +121,8 @@ val demoVaultItems = listOf(
         type = "Abonelik",
         date = "18.06.2026",
         shortLabel = "A",
-        description = "Takip edilmesi gereken aboneliklere ait talimatlar.",
+        description =
+            "Takip edilmesi gereken aboneliklere ait talimatlar.",
         content =
             "Aktif aboneliklerimin kontrol edilmesi ve gerekli olanların " +
                     "sonlandırılması için hazırlanmış açıklamaları içerir.",
@@ -124,11 +135,12 @@ val demoVaultItems = listOf(
         type = "Video",
         date = "10.06.2026",
         shortLabel = "V",
-        description = "Belirlenen alıcı için bırakılan özel video.",
+        description =
+            "Belirlenen alıcı için bırakılan özel video.",
         content =
             "Bu video yalnızca belirlenen erişim koşulları tamamlandıktan " +
                     "sonra yetkilendirilmiş alıcı tarafından görüntülenebilir.",
-        recipient = "Yetkili Alıcı",
+        recipient = "Elif Temiz",
         fileName = "ozel_video_mesaji.mp4"
     ),
 
@@ -138,7 +150,8 @@ val demoVaultItems = listOf(
         type = "İletişim",
         date = "01.06.2026",
         shortLabel = "İ",
-        description = "Gerekli durumda iletişime geçilecek hukuk danışmanı.",
+        description =
+            "Gerekli durumda iletişime geçilecek hukuk danışmanı.",
         content =
             "Acil veya hukuki bir durumda öncelikle belirtilen hukuk " +
                     "danışmanı ile iletişime geçilmesi için bırakılmış bilgidir.",
@@ -151,12 +164,55 @@ val demoVaultItems = listOf(
         type = "Finans",
         date = "25.05.2026",
         shortLabel = "F",
-        description = "Finansal hesaplarla ilgili işlem talimatları.",
+        description =
+            "Finansal hesaplarla ilgili işlem talimatları.",
         content =
             "Bu emanet banka parolası içermez. Gerekli durumda hangi banka " +
                     "ile iletişime geçileceği ve hangi işlemlerin takip edilmesi " +
                     "gerektiğine ilişkin talimatları içerir.",
-        recipient = "Yetkili Alıcı"
+        recipient = "Resul Yılmaz"
+    ),
+
+    // =========================================================
+    // 2. TAPU BELGESİ
+    //
+    // Başlık vault_2 ile aynı.
+    // Fakat ID, alıcı, tarih ve içerik farklı.
+    // Sistem bunları ID üzerinden ayıracak.
+    // =========================================================
+
+    VaultItemUiModel(
+        id = "vault_11",
+        title = "Tapu Belgesi",
+        type = "Belge",
+        date = "04.11.2026",
+        shortLabel = "B",
+        description =
+            "Çatalca'daki taşınmaza ait tapu belgesinin güvenli kopyası.",
+        content =
+            "Bu emanet Çatalca'daki taşınmaza ait tapu belgesini içerir. " +
+                    "Bu belge yalnızca kendisine özel olarak yetki verilen " +
+                    "kişiler tarafından erişilebilir.",
+        recipient = "Resul Yılmaz",
+        fileName = "catalca_tapu_belgesi.pdf"
+    ),
+
+    // =========================================================
+    // SON İSTEK ÖRNEĞİ
+    // =========================================================
+
+    VaultItemUiModel(
+        id = "vault_12",
+        title = "Aileme Son İsteğim",
+        type = "Son İstek",
+        date = "09.11.2026",
+        shortLabel = "S",
+        description =
+            "Aile için bırakılan kişisel son istek.",
+        content =
+            "Bu emanet, gerekli koşullar tamamlandığında ailemin " +
+                    "okumasını istediğim son isteğimi içermektedir.",
+        recipient = "Ailem"
     )
 )
 
