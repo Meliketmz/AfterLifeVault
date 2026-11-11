@@ -376,7 +376,7 @@ fun VaultScreen(
                         modifier = Modifier.weight(1f),
                         symbol = "S",
                         title = "Sigorta",
-                        countText = "1 emanet",
+                        countText = "2 emanet",
                         cardColor = Color(0xFF0F6670),
                         symbolColor = Color(0xFF15909D),
                         onClick = {
@@ -388,7 +388,7 @@ fun VaultScreen(
                         modifier = Modifier.weight(1f),
                         symbol = "D",
                         title = "Diğer",
-                        countText = "1 emanet",
+                        countText = "2 emanet",
                         cardColor = Color(0xFF29455F),
                         symbolColor = Color(0xFF3E6486),
                         onClick = {

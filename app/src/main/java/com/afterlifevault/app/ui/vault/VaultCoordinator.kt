@@ -13,6 +13,7 @@ import com.afterlifevault.app.ui.insurance.InsuranceCoordinator
 import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
 import com.afterlifevault.app.ui.media.MediaCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
+import com.afterlifevault.app.ui.other.OtherCoordinator
 import com.afterlifevault.app.ui.subscriptions.SubscriptionsCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
@@ -35,7 +36,9 @@ private enum class VaultDestination {
 
     SUBSCRIPTIONS,
 
-    INSURANCE
+    INSURANCE,
+
+    OTHER
 }
 
 
@@ -147,8 +150,15 @@ fun VaultCoordinator(
                         }
 
 
+                        "other" -> {
+
+                            currentDestination =
+                                VaultDestination.OTHER
+                        }
+
+
                         else -> {
-                            // Diğer kategoriler daha sonra eklenecek.
+                            // Tanımsız kategori.
                         }
                     }
                 }
@@ -282,6 +292,23 @@ fun VaultCoordinator(
         VaultDestination.INSURANCE -> {
 
             InsuranceCoordinator(
+
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
+                }
+            )
+        }
+
+
+        // =====================================================
+        // DİĞER
+        // =====================================================
+
+        VaultDestination.OTHER -> {
+
+            OtherCoordinator(
 
                 onBackToVault = {
 
