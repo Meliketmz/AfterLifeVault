@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.afterlifevault.app.ui.documents.DocumentsCoordinator
+import com.afterlifevault.app.ui.financial.FinancialCoordinator
 import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
 import com.afterlifevault.app.ui.media.MediaCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
@@ -23,7 +24,9 @@ private enum class VaultDestination {
 
     MEDIA,
 
-    DOCUMENTS
+    DOCUMENTS,
+
+    FINANCIAL
 }
 
 
@@ -46,10 +49,6 @@ fun VaultCoordinator(
     when (
         currentDestination
     ) {
-
-        // =====================================================
-        // KASAM
-        // =====================================================
 
         VaultDestination.VAULT -> {
 
@@ -107,6 +106,13 @@ fun VaultCoordinator(
                         }
 
 
+                        "financial" -> {
+
+                            currentDestination =
+                                VaultDestination.FINANCIAL
+                        }
+
+
                         else -> {
                             // Diğer kategoriler daha sonra eklenecek.
                         }
@@ -115,10 +121,6 @@ fun VaultCoordinator(
             )
         }
 
-
-        // =====================================================
-        // SON İSTEKLER
-        // =====================================================
 
         VaultDestination.LAST_WISHES -> {
 
@@ -133,10 +135,6 @@ fun VaultCoordinator(
         }
 
 
-        // =====================================================
-        // MESAJLAR
-        // =====================================================
-
         VaultDestination.MESSAGES -> {
 
             MessagesCoordinator(
@@ -149,10 +147,6 @@ fun VaultCoordinator(
             )
         }
 
-
-        // =====================================================
-        // FOTOĞRAF / VIDEO
-        // =====================================================
 
         VaultDestination.MEDIA -> {
 
@@ -167,13 +161,22 @@ fun VaultCoordinator(
         }
 
 
-        // =====================================================
-        // BELGELER
-        // =====================================================
-
         VaultDestination.DOCUMENTS -> {
 
             DocumentsCoordinator(
+
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
+                }
+            )
+        }
+
+
+        VaultDestination.FINANCIAL -> {
+
+            FinancialCoordinator(
 
                 onBackToVault = {
 
