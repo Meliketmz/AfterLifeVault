@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.afterlifevault.app.ui.home.HomeScreen
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
+import com.afterlifevault.app.ui.trustedcontacts.TrustedContactsCoordinator
 import com.afterlifevault.app.ui.vault.AllVaultItemsScreen
 import com.afterlifevault.app.ui.vault.VaultCoordinator
 import com.afterlifevault.app.ui.vault.VaultItemDetailScreen
@@ -23,6 +24,8 @@ private enum class MainDestination {
     HOME,
 
     VAULT,
+
+    TRUSTED_CONTACTS,
 
     ALL_VAULT_ITEMS,
 
@@ -46,7 +49,9 @@ fun MainCoordinator(
     // ---------------------------------------------------------
 
     var currentDestination by remember {
-        mutableStateOf(MainDestination.HOME)
+        mutableStateOf(
+            MainDestination.HOME
+        )
     }
 
 
@@ -55,19 +60,20 @@ fun MainCoordinator(
     // ---------------------------------------------------------
 
     var selectedVaultItemId by remember {
-        mutableStateOf<String?>(null)
+        mutableStateOf<String?>(
+            null
+        )
     }
 
 
     // ---------------------------------------------------------
     // EMANET DETAYINDAN GERİ DÖNÜLECEK EKRAN
-    //
-    // Ana sayfadaki karttan geldiysek HOME,
-    // Tüm Emanetler listesinden geldiysek ALL_VAULT_ITEMS.
     // ---------------------------------------------------------
 
     var vaultDetailBackDestination by remember {
-        mutableStateOf(MainDestination.HOME)
+        mutableStateOf(
+            MainDestination.HOME
+        )
     }
 
 
@@ -75,11 +81,13 @@ fun MainCoordinator(
     // EKRAN YÖNETİMİ
     // =========================================================
 
-    when (currentDestination) {
+    when (
+        currentDestination
+    ) {
 
-        // -----------------------------------------------------
+        // =====================================================
         // ANA SAYFA
-        // -----------------------------------------------------
+        // =====================================================
 
         MainDestination.HOME -> {
 
@@ -94,17 +102,14 @@ fun MainCoordinator(
 
 
                 // Vekiller
-                onTrustedContactsClick =
-                    onTrustedContactsClick,
+                onTrustedContactsClick = {
+
+                    currentDestination =
+                        MainDestination.TRUSTED_CONTACTS
+                },
 
 
-                // -------------------------------------------------
-                // TÜMÜNÜ GÖR
-                //
-                // Artık Kasam'a değil,
-                // Tüm Emanetler listesine gidiyor.
-                // -------------------------------------------------
-
+                // Tüm Emanetler
                 onViewAllVaultItemsClick = {
 
                     currentDestination =
@@ -112,10 +117,7 @@ fun MainCoordinator(
                 },
 
 
-                // -------------------------------------------------
-                // ANA SAYFADAKİ BİR EMANETE BASILDI
-                // -------------------------------------------------
-
+                // Ana sayfadaki emanetlerden biri
                 onVaultItemClick = { vaultItemId ->
 
                     selectedVaultItemId =
@@ -149,9 +151,9 @@ fun MainCoordinator(
         }
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // KASAM
-        // -----------------------------------------------------
+        // =====================================================
 
         MainDestination.VAULT -> {
 
@@ -163,11 +165,18 @@ fun MainCoordinator(
                         MainDestination.HOME
                 },
 
+
                 onAddVaultItemClick =
                     onAddVaultItemClick,
 
-                onTrustedContactsClick =
-                    onTrustedContactsClick,
+
+                // Kasam alt menüsündeki Vekiller
+                onTrustedContactsClick = {
+
+                    currentDestination =
+                        MainDestination.TRUSTED_CONTACTS
+                },
+
 
                 onProfileClick =
                     onProfileClick
@@ -175,9 +184,45 @@ fun MainCoordinator(
         }
 
 
-        // -----------------------------------------------------
+        // =====================================================
+        // VEKİLLER
+        // =====================================================
+
+        MainDestination.TRUSTED_CONTACTS -> {
+
+            TrustedContactsCoordinator(
+
+                // Alt menü - Ana Sayfa
+                onHomeClick = {
+
+                    currentDestination =
+                        MainDestination.HOME
+                },
+
+
+                // Alt menü - Kasam
+                onVaultClick = {
+
+                    currentDestination =
+                        MainDestination.VAULT
+                },
+
+
+                // Alt menü - Yeni Emanet
+                onAddVaultItemClick =
+                    onAddVaultItemClick,
+
+
+                // Alt menü - Profil
+                onProfileClick =
+                    onProfileClick
+            )
+        }
+
+
+        // =====================================================
         // TÜM EMANETLER
-        // -----------------------------------------------------
+        // =====================================================
 
         MainDestination.ALL_VAULT_ITEMS -> {
 
@@ -188,6 +233,7 @@ fun MainCoordinator(
                     currentDestination =
                         MainDestination.HOME
                 },
+
 
                 onVaultItemClick = { vaultItemId ->
 
@@ -204,24 +250,29 @@ fun MainCoordinator(
         }
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // EMANET DETAYI
-        // -----------------------------------------------------
+        // =====================================================
 
         MainDestination.VAULT_ITEM_DETAIL -> {
 
             val selectedVaultItem =
                 selectedVaultItemId?.let { id ->
 
-                    findDemoVaultItem(id)
+                    findDemoVaultItem(
+                        id
+                    )
                 }
 
 
-            if (selectedVaultItem != null) {
+            if (
+                selectedVaultItem != null
+            ) {
 
                 VaultItemDetailScreen(
 
-                    item = selectedVaultItem,
+                    item =
+                        selectedVaultItem,
 
                     onBackClick = {
 
@@ -233,7 +284,7 @@ fun MainCoordinator(
             } else {
 
                 // Herhangi bir nedenle emanet bulunamazsa
-                // kullanıcıyı güvenli biçimde Ana Sayfa'ya döndür.
+                // kullanıcı güvenli şekilde ana sayfaya döner.
 
                 HomeScreen(
 
@@ -243,14 +294,20 @@ fun MainCoordinator(
                             MainDestination.VAULT
                     },
 
-                    onTrustedContactsClick =
-                        onTrustedContactsClick,
+
+                    onTrustedContactsClick = {
+
+                        currentDestination =
+                            MainDestination.TRUSTED_CONTACTS
+                    },
+
 
                     onViewAllVaultItemsClick = {
 
                         currentDestination =
                             MainDestination.ALL_VAULT_ITEMS
                     },
+
 
                     onVaultItemClick = { vaultItemId ->
 
@@ -264,14 +321,17 @@ fun MainCoordinator(
                             MainDestination.VAULT_ITEM_DETAIL
                     },
 
+
                     onHomeClick = {
 
                         currentDestination =
                             MainDestination.HOME
                     },
 
+
                     onAddVaultItemClick =
                         onAddVaultItemClick,
+
 
                     onProfileClick =
                         onProfileClick
