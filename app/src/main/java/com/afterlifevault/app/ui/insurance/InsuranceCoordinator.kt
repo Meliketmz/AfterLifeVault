@@ -2,84 +2,90 @@ package com.afterlifevault.app.ui.insurance
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 
+// =============================================================
+// SİGORTA EKRANLARI
+// =============================================================
+
 private enum class InsuranceDestination {
+
     LIST,
+
     DETAIL,
+
     FORM
 }
 
 
+// =============================================================
+// SİGORTA COORDINATOR
+// =============================================================
+
 @Composable
 fun InsuranceCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
 
     var currentDestination by remember {
+
         mutableStateOf(
             InsuranceDestination.LIST
         )
     }
 
 
-    var selectedInsurance by remember {
-        mutableStateOf<InsuranceItem?>(
+    // =========================================================
+    // SEÇİLEN SİGORTA ID
+    // =========================================================
+
+    var selectedInsuranceId by remember {
+
+        mutableStateOf<String?>(
             null
         )
     }
 
 
     var isEditing by remember {
-        mutableStateOf(false)
-    }
 
-
-    val insuranceItems = remember {
-
-        mutableStateListOf(
-
-            InsuranceItem(
-                id = "insurance_1",
-                title = "Özel Sağlık Sigortam",
-                company = "Allianz",
-                insuranceType = "Sağlık Sigortası",
-                policyNumber = "POL-123456",
-                insuredPerson = "Melike Temiz",
-                recipient = "Ailem",
-                validityInfo = "31.12.2027 tarihine kadar geçerlidir.",
-                instructions =
-                    "Gerekli durumda sigorta şirketiyle iletişime geçilerek " +
-                            "poliçenin kapsamı ve kullanılabilecek sağlık hizmetleri öğrenilsin.",
-                date = "02.11.2026"
-            ),
-
-            InsuranceItem(
-                id = "insurance_2",
-                title = "Araç Sigortası",
-                company = "AXA Sigorta",
-                insuranceType = "Araç Sigortası",
-                policyNumber = "TRF-879542",
-                insuredPerson = "Melike Temiz",
-                recipient = "Ailem",
-                validityInfo = "Poliçe yenileme tarihi: 15.06.2027",
-                instructions =
-                    "Araçla ilgili işlem yapılması gerekirse poliçe numarasıyla " +
-                            "sigorta şirketinden güncel teminat bilgileri öğrenilsin.",
-                date = "28.10.2026"
-            )
+        mutableStateOf(
+            false
         )
     }
 
+
+    // =========================================================
+    // SEÇİLEN SİGORTANIN GÜNCEL HALİ
+    // =========================================================
+
+    val selectedInsurance =
+
+        selectedInsuranceId?.let { id ->
+
+            appState.insuranceItems
+                .firstOrNull { insurance ->
+
+                    insurance.id ==
+                            id
+                }
+        }
+
+
+    // =========================================================
+    // EKRAN YÖNETİMİ
+    // =========================================================
 
     when (
         currentDestination
@@ -92,29 +98,41 @@ fun InsuranceCoordinator(
         InsuranceDestination.LIST -> {
 
             InsuranceScreen(
+
                 insuranceItems =
-                    insuranceItems,
+                    appState.insuranceItems,
+
 
                 onBackClick = {
+
                     onBackToVault()
                 },
 
+
                 onAddClick = {
 
-                    selectedInsurance =
+                    selectedInsuranceId =
                         null
+
 
                     isEditing =
                         false
+
 
                     currentDestination =
                         InsuranceDestination.FORM
                 },
 
+
                 onInsuranceClick = { insurance ->
 
-                    selectedInsurance =
-                        insurance
+                    selectedInsuranceId =
+                        insurance.id
+
+
+                    isEditing =
+                        false
+
 
                     currentDestination =
                         InsuranceDestination.DETAIL
@@ -138,41 +156,51 @@ fun InsuranceCoordinator(
             ) {
 
                 InsuranceDetailScreen(
+
                     insurance =
                         insurance,
 
+
                     onBackClick = {
 
-                        selectedInsurance =
+                        selectedInsuranceId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             InsuranceDestination.LIST
                     },
+
 
                     onEditClick = {
 
                         isEditing =
                             true
 
+
                         currentDestination =
                             InsuranceDestination.FORM
                     },
 
+
                     onDeleteClick = {
 
-                        insuranceItems.removeAll {
-
-                            it.id ==
-                                    insurance.id
-                        }
+                        appState.removeInsurance(
+                            insurance.id
+                        )
 
 
-                        selectedInsurance =
+                        selectedInsuranceId =
                             null
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             InsuranceDestination.LIST
@@ -180,6 +208,14 @@ fun InsuranceCoordinator(
                 )
 
             } else {
+
+                selectedInsuranceId =
+                    null
+
+
+                isEditing =
+                    false
+
 
                 currentDestination =
                     InsuranceDestination.LIST
@@ -208,8 +244,10 @@ fun InsuranceCoordinator(
 
 
             InsuranceFormScreen(
+
                 existingInsurance =
                     insuranceBeingEdited,
+
 
                 onBackClick = {
 
@@ -223,13 +261,19 @@ fun InsuranceCoordinator(
 
                     } else {
 
-                        selectedInsurance =
+                        selectedInsuranceId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             InsuranceDestination.LIST
                     }
                 },
+
 
                 onSaveClick = {
                         title,
@@ -252,44 +296,51 @@ fun InsuranceCoordinator(
                     ) {
 
                         val oldInsurance =
-                            selectedInsurance!!
+                            selectedInsurance
 
 
                         val updatedInsurance =
+
                             oldInsurance.copy(
-                                title = title,
-                                company = company,
-                                insuranceType = insuranceType,
-                                policyNumber = policyNumber,
-                                insuredPerson = insuredPerson,
-                                recipient = recipient,
-                                validityInfo = validityInfo,
-                                instructions = instructions
+
+                                title =
+                                    title,
+
+                                company =
+                                    company,
+
+                                insuranceType =
+                                    insuranceType,
+
+                                policyNumber =
+                                    policyNumber,
+
+                                insuredPerson =
+                                    insuredPerson,
+
+                                recipient =
+                                    recipient,
+
+                                validityInfo =
+                                    validityInfo,
+
+                                instructions =
+                                    instructions
                             )
 
 
-                        val index =
-                            insuranceItems.indexOfFirst {
-
-                                it.id ==
-                                        oldInsurance.id
-                            }
-
-
-                        if (
-                            index >= 0
-                        ) {
-
-                            insuranceItems[index] =
-                                updatedInsurance
-                        }
-
-
-                        selectedInsurance =
+                        appState.upsertInsurance(
                             updatedInsurance
+                        )
+
+
+                        selectedInsuranceId =
+                            updatedInsurance.id
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             InsuranceDestination.DETAIL
@@ -301,36 +352,56 @@ fun InsuranceCoordinator(
                         // =====================================
 
                         val newInsurance =
+
                             InsuranceItem(
+
                                 id =
                                     "insurance_${System.currentTimeMillis()}",
-                                title = title,
-                                company = company,
-                                insuranceType = insuranceType,
-                                policyNumber = policyNumber,
-                                insuredPerson = insuredPerson,
-                                recipient = recipient,
-                                validityInfo = validityInfo,
-                                instructions = instructions,
+
+                                title =
+                                    title,
+
+                                company =
+                                    company,
+
+                                insuranceType =
+                                    insuranceType,
+
+                                policyNumber =
+                                    policyNumber,
+
+                                insuredPerson =
+                                    insuredPerson,
+
+                                recipient =
+                                    recipient,
+
+                                validityInfo =
+                                    validityInfo,
+
+                                instructions =
+                                    instructions,
+
                                 date =
                                     getCurrentInsuranceDate()
                             )
 
 
-                        insuranceItems.add(
-                            0,
+                        appState.upsertInsurance(
                             newInsurance
                         )
 
 
-                        selectedInsurance =
-                            null
+                        selectedInsuranceId =
+                            newInsurance.id
+
 
                         isEditing =
                             false
 
+
                         currentDestination =
-                            InsuranceDestination.LIST
+                            InsuranceDestination.DETAIL
                     }
                 }
             )
@@ -339,25 +410,30 @@ fun InsuranceCoordinator(
 }
 
 
+// =============================================================
+// TARİH
+// =============================================================
+
 private fun getCurrentInsuranceDate(): String {
 
-    val formatter =
-        SimpleDateFormat(
-            "dd.MM.yyyy",
-            Locale(
-                "tr",
-                "TR"
-            )
+    return SimpleDateFormat(
+        "dd.MM.yyyy",
+        Locale(
+            "tr",
+            "TR"
         )
-
-
-    return formatter.format(
+    ).format(
         Date()
     )
 }
 
 
+// =============================================================
+// PREVIEW
+// =============================================================
+
 @Preview(
+    name = "Insurance Demo",
     showBackground = true,
     showSystemUi = true
 )
@@ -366,6 +442,16 @@ private fun InsuranceCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        InsuranceCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        InsuranceCoordinator(
+
+            appState =
+                appState,
+
+            onBackToVault = {}
+        )
     }
 }

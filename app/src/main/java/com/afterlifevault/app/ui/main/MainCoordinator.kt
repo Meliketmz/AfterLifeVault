@@ -6,13 +6,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.activitycontrol.ActivityControlScreen
+import com.afterlifevault.app.ui.activitycontrol.calculateDaysUntilNextActivityCheck
+import com.afterlifevault.app.ui.deadmansswitch.DeadMansSwitchDemoScreen
 import com.afterlifevault.app.ui.home.HomeScreen
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
+import com.afterlifevault.app.ui.trustedcontacts.TrustedContactVerification
 import com.afterlifevault.app.ui.trustedcontacts.TrustedContactsCoordinator
 import com.afterlifevault.app.ui.vault.AllVaultItemsScreen
 import com.afterlifevault.app.ui.vault.VaultCoordinator
 import com.afterlifevault.app.ui.vault.VaultItemDetailScreen
-import com.afterlifevault.app.ui.vault.findDemoVaultItem
 
 
 // =============================================================
@@ -29,7 +33,11 @@ private enum class MainDestination {
 
     ALL_VAULT_ITEMS,
 
-    VAULT_ITEM_DETAIL
+    VAULT_ITEM_DETAIL,
+
+    ACTIVITY_CONTROL,
+
+    DEAD_MANS_SWITCH_DEMO
 }
 
 
@@ -44,33 +52,44 @@ fun MainCoordinator(
     onProfileClick: () -> Unit = {}
 ) {
 
-    // ---------------------------------------------------------
-    // UYGULAMA İLK AÇILDIĞINDA ANA SAYFA
-    // ---------------------------------------------------------
+    // =========================================================
+    // ORTAK STATE
+    // =========================================================
+
+    val appState =
+        rememberAppState()
+
+
+    // =========================================================
+    // EKRAN
+    // =========================================================
 
     var currentDestination by remember {
+
         mutableStateOf(
             MainDestination.HOME
         )
     }
 
 
-    // ---------------------------------------------------------
-    // AÇILAN EMANETİN ID'Sİ
-    // ---------------------------------------------------------
+    // =========================================================
+    // SEÇİLEN EMANET
+    // =========================================================
 
     var selectedVaultItemId by remember {
+
         mutableStateOf<String?>(
             null
         )
     }
 
 
-    // ---------------------------------------------------------
-    // EMANET DETAYINDAN GERİ DÖNÜLECEK EKRAN
-    // ---------------------------------------------------------
+    // =========================================================
+    // EMANET DETAYINDAN DÖNÜLECEK EKRAN
+    // =========================================================
 
     var vaultDetailBackDestination by remember {
+
         mutableStateOf(
             MainDestination.HOME
         )
@@ -91,9 +110,38 @@ fun MainCoordinator(
 
         MainDestination.HOME -> {
 
+            val daysUntilNextActivityCheck =
+
+                calculateDaysUntilNextActivityCheck(
+                    appState.activityControlSettings
+                )
+
+
             HomeScreen(
 
-                // Kasam
+                activityDaysUntilNextCheck =
+                    daysUntilNextActivityCheck,
+
+                vaultItemCount =
+                    appState.vaultItems.size,
+
+                trustedContactCount =
+                    appState.trustedContacts.size,
+
+
+                onActivityControlClick = {
+
+                    currentDestination =
+                        MainDestination.ACTIVITY_CONTROL
+                },
+
+
+                onMarkActiveClick = {
+
+                    appState.markUserActive()
+                },
+
+
                 onVaultClick = {
 
                     currentDestination =
@@ -101,7 +149,6 @@ fun MainCoordinator(
                 },
 
 
-                // Vekiller
                 onTrustedContactsClick = {
 
                     currentDestination =
@@ -109,7 +156,6 @@ fun MainCoordinator(
                 },
 
 
-                // Tüm Emanetler
                 onViewAllVaultItemsClick = {
 
                     currentDestination =
@@ -117,21 +163,21 @@ fun MainCoordinator(
                 },
 
 
-                // Ana sayfadaki emanetlerden biri
                 onVaultItemClick = { vaultItemId ->
 
                     selectedVaultItemId =
                         vaultItemId
 
+
                     vaultDetailBackDestination =
                         MainDestination.HOME
+
 
                     currentDestination =
                         MainDestination.VAULT_ITEM_DETAIL
                 },
 
 
-                // Ana Sayfa
                 onHomeClick = {
 
                     currentDestination =
@@ -139,12 +185,10 @@ fun MainCoordinator(
                 },
 
 
-                // Yeni Emanet
                 onAddVaultItemClick =
                     onAddVaultItemClick,
 
 
-                // Profil
                 onProfileClick =
                     onProfileClick
             )
@@ -159,6 +203,10 @@ fun MainCoordinator(
 
             VaultCoordinator(
 
+                appState =
+                    appState,
+
+
                 onHomeClick = {
 
                     currentDestination =
@@ -170,7 +218,6 @@ fun MainCoordinator(
                     onAddVaultItemClick,
 
 
-                // Kasam alt menüsündeki Vekiller
                 onTrustedContactsClick = {
 
                     currentDestination =
@@ -192,7 +239,10 @@ fun MainCoordinator(
 
             TrustedContactsCoordinator(
 
-                // Alt menü - Ana Sayfa
+                appState =
+                    appState,
+
+
                 onHomeClick = {
 
                     currentDestination =
@@ -200,7 +250,6 @@ fun MainCoordinator(
                 },
 
 
-                // Alt menü - Kasam
                 onVaultClick = {
 
                     currentDestination =
@@ -208,12 +257,10 @@ fun MainCoordinator(
                 },
 
 
-                // Alt menü - Yeni Emanet
                 onAddVaultItemClick =
                     onAddVaultItemClick,
 
 
-                // Alt menü - Profil
                 onProfileClick =
                     onProfileClick
             )
@@ -240,8 +287,10 @@ fun MainCoordinator(
                     selectedVaultItemId =
                         vaultItemId
 
+
                     vaultDetailBackDestination =
                         MainDestination.ALL_VAULT_ITEMS
+
 
                     currentDestination =
                         MainDestination.VAULT_ITEM_DETAIL
@@ -257,11 +306,15 @@ fun MainCoordinator(
         MainDestination.VAULT_ITEM_DETAIL -> {
 
             val selectedVaultItem =
+
                 selectedVaultItemId?.let { id ->
 
-                    findDemoVaultItem(
-                        id
-                    )
+                    appState.vaultItems
+                        .firstOrNull { vaultItem ->
+
+                            vaultItem.id ==
+                                    id
+                        }
                 }
 
 
@@ -274,6 +327,7 @@ fun MainCoordinator(
                     item =
                         selectedVaultItem,
 
+
                     onBackClick = {
 
                         currentDestination =
@@ -283,67 +337,142 @@ fun MainCoordinator(
 
             } else {
 
-                // Herhangi bir nedenle emanet bulunamazsa
-                // kullanıcı güvenli şekilde ana sayfaya döner.
-
-                HomeScreen(
-
-                    onVaultClick = {
-
-                        currentDestination =
-                            MainDestination.VAULT
-                    },
-
-
-                    onTrustedContactsClick = {
-
-                        currentDestination =
-                            MainDestination.TRUSTED_CONTACTS
-                    },
-
-
-                    onViewAllVaultItemsClick = {
-
-                        currentDestination =
-                            MainDestination.ALL_VAULT_ITEMS
-                    },
-
-
-                    onVaultItemClick = { vaultItemId ->
-
-                        selectedVaultItemId =
-                            vaultItemId
-
-                        vaultDetailBackDestination =
-                            MainDestination.HOME
-
-                        currentDestination =
-                            MainDestination.VAULT_ITEM_DETAIL
-                    },
-
-
-                    onHomeClick = {
-
-                        currentDestination =
-                            MainDestination.HOME
-                    },
-
-
-                    onAddVaultItemClick =
-                        onAddVaultItemClick,
-
-
-                    onProfileClick =
-                        onProfileClick
-                )
+                currentDestination =
+                    MainDestination.HOME
             }
+        }
+
+
+        // =====================================================
+        // AKTİFLİK KONTROLÜ
+        // =====================================================
+
+        MainDestination.ACTIVITY_CONTROL -> {
+
+            val verifiedTrustedContactCount =
+
+                appState.trustedContacts.count { contact ->
+
+                    contact.verificationStatus ==
+                            TrustedContactVerification.VERIFIED
+                }
+
+
+            ActivityControlScreen(
+
+                settings =
+                    appState.activityControlSettings,
+
+
+                verifiedTrustedContactCount =
+                    verifiedTrustedContactCount,
+
+
+                totalTrustedContactCount =
+                    appState.trustedContacts.size,
+
+
+                onBackClick = {
+
+                    currentDestination =
+                        MainDestination.HOME
+                },
+
+
+                onMarkActiveClick = {
+
+                    appState.markUserActive()
+                },
+
+
+                onDemoModeClick = {
+
+                    currentDestination =
+                        MainDestination.DEAD_MANS_SWITCH_DEMO
+                },
+
+
+                onSaveClick = { updatedSettings ->
+
+                    appState.updateActivityControlSettings(
+                        updatedSettings
+                    )
+
+
+                    currentDestination =
+                        MainDestination.HOME
+                }
+            )
+        }
+
+
+        // =====================================================
+        // DEAD MAN'S SWITCH - DEMO MODE
+        // =====================================================
+
+        MainDestination.DEAD_MANS_SWITCH_DEMO -> {
+
+            DeadMansSwitchDemoScreen(
+
+                settings =
+                    appState.activityControlSettings,
+
+
+                state =
+                    appState.deadMansSwitchState,
+
+
+                totalTrustedContactCount =
+                    appState.trustedContacts.size,
+
+
+                // Demo ekranından geri dönünce
+                // Aktiflik Kontrolü ekranına dön.
+                onBackClick = {
+
+                    currentDestination =
+                        MainDestination.ACTIVITY_CONTROL
+                },
+
+
+                // Gerçek tarih/süre değerlerine göre
+                // durumu yeniden hesapla.
+                onRefreshClick = {
+
+                    appState.refreshDeadMansSwitch()
+                },
+
+
+                // ACTIVE / REMINDER / WAITING /
+                // TRUSTEE_APPROVAL simülasyonu.
+                onSimulatePhase = { phase ->
+
+                    appState.simulateDeadMansSwitchPhase(
+                        phase
+                    )
+                },
+
+
+                // Demo vekil onayı.
+                onAddApprovalClick = {
+
+                    appState.addDemoTrustedContactApproval()
+                },
+
+
+                // Tüm demo sürecini başa al.
+                onResetClick = {
+
+                    appState.resetDeadMansSwitchDemo()
+                }
+            )
         }
     }
 }
 
 
 // =============================================================
-// ANA UYGULAMA AKIŞI PREVIEW
+// PREVIEW
 // =============================================================
 
 @Preview(
@@ -357,9 +486,15 @@ private fun MainCoordinatorPreview() {
     AfterLifeVaultTheme {
 
         MainCoordinator(
-            onAddVaultItemClick = {},
-            onTrustedContactsClick = {},
-            onProfileClick = {}
+
+            onAddVaultItemClick =
+                {},
+
+            onTrustedContactsClick =
+                {},
+
+            onProfileClick =
+                {}
         )
     }
 }

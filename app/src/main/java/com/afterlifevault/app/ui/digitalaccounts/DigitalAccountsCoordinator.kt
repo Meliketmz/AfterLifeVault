@@ -2,94 +2,98 @@ package com.afterlifevault.app.ui.digitalaccounts
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 
+// =============================================================
+// DİJİTAL HESAPLAR EKRANLARI
+// =============================================================
+
 private enum class DigitalAccountsDestination {
+
     LIST,
+
     DETAIL,
+
     FORM
 }
 
 
+// =============================================================
+// DİJİTAL HESAPLAR COORDINATOR
+// =============================================================
+
 @Composable
 fun DigitalAccountsCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
 
+    // =========================================================
+    // EKRAN
+    // =========================================================
+
     var currentDestination by remember {
+
         mutableStateOf(
             DigitalAccountsDestination.LIST
         )
     }
 
 
-    var selectedAccount by remember {
-        mutableStateOf<DigitalAccountItem?>(
+    // =========================================================
+    // SEÇİLEN DİJİTAL HESAP ID
+    // =========================================================
+
+    var selectedAccountId by remember {
+
+        mutableStateOf<String?>(
             null
         )
     }
 
 
+    // =========================================================
+    // DÜZENLEME MODU
+    // =========================================================
+
     var isEditing by remember {
-        mutableStateOf(false)
-    }
 
-
-    // =========================================================
-    // DEMO VERİLERİ
-    // =========================================================
-
-    val digitalAccounts = remember {
-
-        mutableStateListOf(
-
-            DigitalAccountItem(
-                id = "digital_1",
-                title = "Ana Google Hesabım",
-                platform = "Google",
-                accountIdentifier = "melike@example.com",
-                recipient = "Elif Temiz",
-                instructions =
-                    "Bu hesapta önemli e-postalar ve bazı dijital hizmetler bulunmaktadır. " +
-                            "Gerekli durumda hesabın kapatılması için Google'ın resmi hesap işlemleri kullanılmalıdır.",
-                date = "22.10.2026"
-            ),
-
-
-            DigitalAccountItem(
-                id = "digital_2",
-                title = "Instagram Hesabım",
-                platform = "Instagram",
-                accountIdentifier = "@melike",
-                recipient = "Ailem",
-                instructions =
-                    "Gerekli durumda hesabın anıtlaştırılması veya kapatılması için platformun resmi süreci kullanılmalıdır.",
-                date = "15.10.2026"
-            ),
-
-
-            DigitalAccountItem(
-                id = "digital_3",
-                title = "GitHub Hesabım",
-                platform = "GitHub",
-                accountIdentifier = "Meliketmz",
-                recipient = "Yetkili Alıcı",
-                instructions =
-                    "Projelerimin bulunduğu hesabımdır. Gerekli durumda açık kaynak depoları ve önemli projeler incelenmelidir.",
-                date = "09.10.2026"
-            )
+        mutableStateOf(
+            false
         )
     }
 
+
+    // =========================================================
+    // SEÇİLEN HESABIN GÜNCEL HALİ
+    // =========================================================
+
+    val selectedAccount =
+
+        selectedAccountId?.let { id ->
+
+            appState.digitalAccounts
+                .firstOrNull { account ->
+
+                    account.id ==
+                            id
+                }
+        }
+
+
+    // =========================================================
+    // EKRAN YÖNETİMİ
+    // =========================================================
 
     when (
         currentDestination
@@ -102,29 +106,41 @@ fun DigitalAccountsCoordinator(
         DigitalAccountsDestination.LIST -> {
 
             DigitalAccountsScreen(
+
                 accounts =
-                    digitalAccounts,
+                    appState.digitalAccounts,
+
 
                 onBackClick = {
+
                     onBackToVault()
                 },
 
+
                 onAddClick = {
 
-                    selectedAccount =
+                    selectedAccountId =
                         null
+
 
                     isEditing =
                         false
+
 
                     currentDestination =
                         DigitalAccountsDestination.FORM
                 },
 
+
                 onAccountClick = { account ->
 
-                    selectedAccount =
-                        account
+                    selectedAccountId =
+                        account.id
+
+
+                    isEditing =
+                        false
+
 
                     currentDestination =
                         DigitalAccountsDestination.DETAIL
@@ -148,40 +164,51 @@ fun DigitalAccountsCoordinator(
             ) {
 
                 DigitalAccountDetailScreen(
-                    account = account,
+
+                    account =
+                        account,
+
 
                     onBackClick = {
 
-                        selectedAccount =
+                        selectedAccountId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             DigitalAccountsDestination.LIST
                     },
+
 
                     onEditClick = {
 
                         isEditing =
                             true
 
+
                         currentDestination =
                             DigitalAccountsDestination.FORM
                     },
 
+
                     onDeleteClick = {
 
-                        digitalAccounts.removeAll {
-
-                            it.id ==
-                                    account.id
-                        }
+                        appState.removeDigitalAccount(
+                            account.id
+                        )
 
 
-                        selectedAccount =
+                        selectedAccountId =
                             null
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             DigitalAccountsDestination.LIST
@@ -189,6 +216,14 @@ fun DigitalAccountsCoordinator(
                 )
 
             } else {
+
+                selectedAccountId =
+                    null
+
+
+                isEditing =
+                    false
+
 
                 currentDestination =
                     DigitalAccountsDestination.LIST
@@ -217,8 +252,10 @@ fun DigitalAccountsCoordinator(
 
 
             DigitalAccountFormScreen(
+
                 existingAccount =
                     accountBeingEdited,
+
 
                 onBackClick = {
 
@@ -232,13 +269,19 @@ fun DigitalAccountsCoordinator(
 
                     } else {
 
-                        selectedAccount =
+                        selectedAccountId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             DigitalAccountsDestination.LIST
                     }
                 },
+
 
                 onSaveClick = {
                         title,
@@ -258,41 +301,42 @@ fun DigitalAccountsCoordinator(
                     ) {
 
                         val oldAccount =
-                            selectedAccount!!
+                            selectedAccount
 
 
                         val updatedAccount =
+
                             oldAccount.copy(
-                                title = title,
-                                platform = platform,
-                                accountIdentifier = accountIdentifier,
-                                recipient = recipient,
-                                instructions = instructions
+
+                                title =
+                                    title,
+
+                                platform =
+                                    platform,
+
+                                accountIdentifier =
+                                    accountIdentifier,
+
+                                recipient =
+                                    recipient,
+
+                                instructions =
+                                    instructions
                             )
 
 
-                        val index =
-                            digitalAccounts.indexOfFirst {
-
-                                it.id ==
-                                        oldAccount.id
-                            }
-
-
-                        if (
-                            index >= 0
-                        ) {
-
-                            digitalAccounts[index] =
-                                updatedAccount
-                        }
-
-
-                        selectedAccount =
+                        appState.upsertDigitalAccount(
                             updatedAccount
+                        )
+
+
+                        selectedAccountId =
+                            updatedAccount.id
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             DigitalAccountsDestination.DETAIL
@@ -300,37 +344,51 @@ fun DigitalAccountsCoordinator(
                     } else {
 
                         // =====================================
-                        // YENİ HESAP
+                        // YENİ DİJİTAL HESAP
                         // =====================================
 
                         val newAccount =
+
                             DigitalAccountItem(
+
                                 id =
                                     "digital_${System.currentTimeMillis()}",
-                                title = title,
-                                platform = platform,
-                                accountIdentifier = accountIdentifier,
-                                recipient = recipient,
-                                instructions = instructions,
+
+                                title =
+                                    title,
+
+                                platform =
+                                    platform,
+
+                                accountIdentifier =
+                                    accountIdentifier,
+
+                                recipient =
+                                    recipient,
+
+                                instructions =
+                                    instructions,
+
                                 date =
                                     getCurrentDigitalAccountDate()
                             )
 
 
-                        digitalAccounts.add(
-                            0,
+                        appState.upsertDigitalAccount(
                             newAccount
                         )
 
 
-                        selectedAccount =
-                            null
+                        selectedAccountId =
+                            newAccount.id
+
 
                         isEditing =
                             false
 
+
                         currentDestination =
-                            DigitalAccountsDestination.LIST
+                            DigitalAccountsDestination.DETAIL
                     }
                 }
             )
@@ -339,25 +397,30 @@ fun DigitalAccountsCoordinator(
 }
 
 
+// =============================================================
+// TARİH
+// =============================================================
+
 private fun getCurrentDigitalAccountDate(): String {
 
-    val formatter =
-        SimpleDateFormat(
-            "dd.MM.yyyy",
-            Locale(
-                "tr",
-                "TR"
-            )
+    return SimpleDateFormat(
+        "dd.MM.yyyy",
+        Locale(
+            "tr",
+            "TR"
         )
-
-
-    return formatter.format(
+    ).format(
         Date()
     )
 }
 
 
+// =============================================================
+// PREVIEW
+// =============================================================
+
 @Preview(
+    name = "Digital Accounts Demo",
     showBackground = true,
     showSystemUi = true
 )
@@ -366,6 +429,16 @@ private fun DigitalAccountsCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        DigitalAccountsCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        DigitalAccountsCoordinator(
+
+            appState =
+                appState,
+
+            onBackToVault = {}
+        )
     }
 }

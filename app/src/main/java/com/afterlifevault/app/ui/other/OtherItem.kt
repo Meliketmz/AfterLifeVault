@@ -1,6 +1,10 @@
 package com.afterlifevault.app.ui.other
 
 
+// =============================================================
+// DİĞER EMANET MODELİ
+// =============================================================
+
 data class OtherItem(
     val id: String,
     val title: String,
@@ -11,6 +15,10 @@ data class OtherItem(
     val date: String
 )
 
+
+// =============================================================
+// DİĞER EMANET TÜRLERİ
+// =============================================================
 
 object OtherItemTypes {
 

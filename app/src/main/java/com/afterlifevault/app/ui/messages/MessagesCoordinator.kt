@@ -2,12 +2,14 @@ package com.afterlifevault.app.ui.messages
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
+import com.afterlifevault.app.ui.vault.VaultItemUiModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -28,128 +30,89 @@ data class MessageItem(
 
 
 // =============================================================
-// MESAJLAR MODÜLÜNDEKİ EKRANLAR
+// MESAJLAR MODÜLÜ EKRANLARI
 // =============================================================
 
 private enum class MessagesDestination {
+
     LIST,
+
     DETAIL,
+
     FORM
 }
 
 
 // =============================================================
-// MESAJLAR MODÜLÜNÜ YÖNETEN COORDINATOR
+// MESAJLAR COORDINATOR
+//
+// Artık kendi ayrı mutableStateListOf listesini oluşturmaz.
+//
+// Mesajlar doğrudan:
+//
+// appState.vaultItems
+//
+// içerisinden alınır.
 // =============================================================
 
 @Composable
 fun MessagesCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
 
-    // ---------------------------------------------------------
-    // DEMO VERİLERİ
-    //
-    // Şimdilik yalnızca uygulama belleğinde tutuluyor.
-    // Uygulama tamamen kapandığında yeniden başlangıç
-    // verilerine döner.
-    //
-    // Backend bağlandığında bu yapı API / database ile
-    // değiştirilecek.
-    // ---------------------------------------------------------
+    // =========================================================
+    // ORTAK EMANETLERDEN YALNIZCA MESAJLARI AL
+    // =========================================================
 
-    val messages = remember {
+    val messages =
 
-        mutableStateListOf(
+        appState.vaultItems
+            .filter { vaultItem ->
 
-            MessageItem(
-                id = "message_1",
-                title = "Anneme Mektup",
-                recipient = "Ayşe Şen",
-                date = "12.09.2026",
-                category = "Özel Mesaj",
-                content =
-                    "Canım annem,\n\n" +
-                            "Bu mesaj sana ulaştığında bilmeni istediğim bazı " +
-                            "şeyler var. Hayatım boyunca yanımda olduğun, beni " +
-                            "desteklediğin ve her zor anımda bana güç verdiğin " +
-                            "için sana teşekkür ederim.\n\n" +
-                            "Birlikte geçirdiğimiz güzel zamanların benim için " +
-                            "ne kadar değerli olduğunu her zaman bilmeni isterim.\n\n" +
-                            "Seni çok seviyorum."
-            ),
+                vaultItem.type ==
+                        "Özel Mesaj"
+            }
+            .map { vaultItem ->
 
-            MessageItem(
-                id = "message_2",
-                title = "Kardeşime Mesaj",
-                recipient = "Elif Temiz",
-                date = "02.09.2026",
-                category = "Özel Mesaj",
-                content =
-                    "Canım kardeşim,\n\n" +
-                            "Her zaman yanında olduğumu ve seninle gurur " +
-                            "duyduğumu bilmeni isterim. Hayatın boyunca kendi " +
-                            "kararlarını verirken güçlü ol ve seni mutlu eden " +
-                            "şeylerin peşinden git.\n\n" +
-                            "Birbirimize kattığımız güzel anıları her zaman " +
-                            "hatırlamanı istiyorum."
-            ),
+                vaultItem.toMessageItem()
+            }
 
-            MessageItem(
-                id = "message_3",
-                title = "Acil Durumda Okunacak Not",
-                recipient = "Yetkili Alıcı",
-                date = "26.08.2026",
-                category = "Acil Durum Talimatı",
-                content =
-                    "Bu not yalnızca belirlediğim güvenlik koşulları " +
-                            "gerçekleştiğinde açılmalıdır.\n\n" +
-                            "Öncelikle ailemle iletişime geçilmesini ve gerekli " +
-                            "belgelerin kasamdaki ilgili bölümlerden kontrol " +
-                            "edilmesini istiyorum.\n\n" +
-                            "Bu bilgiler yalnızca yetkilendirilmiş kişiler " +
-                            "tarafından kullanılmalıdır."
-            )
+
+    // =========================================================
+    // ŞU ANDA HANGİ EKRANDAYIZ?
+    // =========================================================
+
+    var currentDestination by remember {
+
+        mutableStateOf(
+            MessagesDestination.LIST
         )
     }
 
 
-    // ---------------------------------------------------------
-    // ŞU ANDA HANGİ EKRANDAYIZ?
-    // ---------------------------------------------------------
-
-    var currentDestination by remember {
-        mutableStateOf(MessagesDestination.LIST)
-    }
-
-
-    // ---------------------------------------------------------
+    // =========================================================
     // SEÇİLEN MESAJ ID
-    //
-    // null ise yeni mesaj oluşturuluyor olabilir.
-    // ---------------------------------------------------------
+    // =========================================================
 
     var selectedMessageId by remember {
-        mutableStateOf<String?>(null)
+
+        mutableStateOf<String?>(
+            null
+        )
     }
 
 
-    // ---------------------------------------------------------
-    // YENİ MESAJLARA BENZERSİZ ID VERMEK İÇİN
-    // ---------------------------------------------------------
-
-    var nextMessageNumber by remember {
-        mutableStateOf(4)
-    }
-
-
-    // ---------------------------------------------------------
-    // SEÇİLMİŞ MESAJ
-    // ---------------------------------------------------------
+    // =========================================================
+    // SEÇİLEN MESAJ
+    // =========================================================
 
     val selectedMessage =
-        messages.find {
-            it.id == selectedMessageId
+
+        messages.firstOrNull {
+
+            it.id ==
+                    selectedMessageId
         }
 
 
@@ -157,32 +120,44 @@ fun MessagesCoordinator(
     // EKRAN YÖNETİMİ
     // =========================================================
 
-    when (currentDestination) {
+    when (
+        currentDestination
+    ) {
 
-        // -----------------------------------------------------
+        // =====================================================
         // MESAJ LİSTESİ
-        // -----------------------------------------------------
+        // =====================================================
 
         MessagesDestination.LIST -> {
 
             MessagesScreen(
-                messages = messages,
+
+                messages =
+                    messages,
+
 
                 onBackClick = {
+
                     onBackToVault()
                 },
 
+
                 onMessageClick = { messageId ->
 
-                    selectedMessageId = messageId
+                    selectedMessageId =
+                        messageId
+
 
                     currentDestination =
                         MessagesDestination.DETAIL
                 },
 
+
                 onCreateMessageClick = {
 
-                    selectedMessageId = null
+                    selectedMessageId =
+                        null
+
 
                     currentDestination =
                         MessagesDestination.FORM
@@ -191,16 +166,21 @@ fun MessagesCoordinator(
         }
 
 
-        // -----------------------------------------------------
+        // =====================================================
         // MESAJ DETAYI
-        // -----------------------------------------------------
+        // =====================================================
 
         MessagesDestination.DETAIL -> {
 
-            if (selectedMessage != null) {
+            if (
+                selectedMessage != null
+            ) {
 
                 MessageDetailScreen(
-                    message = selectedMessage,
+
+                    message =
+                        selectedMessage,
+
 
                     onBackClick = {
 
@@ -208,21 +188,37 @@ fun MessagesCoordinator(
                             MessagesDestination.LIST
                     },
 
+
                     onEditClick = { messageId ->
 
-                        selectedMessageId = messageId
+                        selectedMessageId =
+                            messageId
+
 
                         currentDestination =
                             MessagesDestination.FORM
                     },
 
+
                     onDeleteClick = { messageId ->
 
-                        messages.removeAll {
-                            it.id == messageId
-                        }
+                        // -------------------------------------
+                        // Ortak AppState'ten sil.
+                        //
+                        // Eğer bu mesaj bir vekile atanmışsa
+                        // AppState otomatik olarak vekilin
+                        // assignedVaultItemIds listesinden de
+                        // kaldıracaktır.
+                        // -------------------------------------
 
-                        selectedMessageId = null
+                        appState.removeVaultItem(
+                            messageId
+                        )
+
+
+                        selectedMessageId =
+                            null
+
 
                         currentDestination =
                             MessagesDestination.LIST
@@ -231,9 +227,9 @@ fun MessagesCoordinator(
 
             } else {
 
-                // Mesaj herhangi bir nedenle bulunamazsa
-                // güvenli biçimde liste ekranına dön.
-                selectedMessageId = null
+                selectedMessageId =
+                    null
+
 
                 currentDestination =
                     MessagesDestination.LIST
@@ -241,19 +237,25 @@ fun MessagesCoordinator(
         }
 
 
-        // -----------------------------------------------------
-        // YENİ MESAJ / MESAJ DÜZENLEME FORMU
-        // -----------------------------------------------------
+        // =====================================================
+        // YENİ MESAJ / MESAJ DÜZENLEME
+        // =====================================================
 
         MessagesDestination.FORM -> {
 
             MessageFormScreen(
-                message = selectedMessage,
+
+                message =
+                    selectedMessage,
+
 
                 onBackClick = {
 
                     currentDestination =
-                        if (selectedMessageId != null) {
+
+                        if (
+                            selectedMessageId != null
+                        ) {
 
                             MessagesDestination.DETAIL
 
@@ -263,74 +265,124 @@ fun MessagesCoordinator(
                         }
                 },
 
+
                 onSaveClick = {
                         messageId,
                         title,
                         recipient,
                         content ->
 
-                    // ---------------------------------------------
-                    // YENİ MESAJ OLUŞTUR
-                    // ---------------------------------------------
 
-                    if (messageId == null) {
+                    // =========================================
+                    // YENİ MESAJ
+                    // =========================================
+
+                    if (
+                        messageId == null
+                    ) {
 
                         val newId =
-                            "message_$nextMessageNumber"
 
-                        val newMessage =
-                            MessageItem(
-                                id = newId,
-                                title = title,
-                                recipient = recipient,
-                                date = getCurrentDate(),
-                                category = "Özel Mesaj",
-                                content = content
+                            "vault_message_${System.currentTimeMillis()}"
+
+
+                        val newVaultItem =
+
+                            VaultItemUiModel(
+
+                                id =
+                                    newId,
+
+                                title =
+                                    title,
+
+                                type =
+                                    "Özel Mesaj",
+
+                                date =
+                                    getCurrentMessageDate(),
+
+                                shortLabel =
+                                    "M",
+
+                                description =
+                                    createMessageDescription(
+                                        content
+                                    ),
+
+                                content =
+                                    content,
+
+                                recipient =
+                                    recipient,
+
+                                status =
+                                    "Güvende"
                             )
 
-                        // Yeni mesajı listenin en üstüne ekle.
-                        messages.add(
-                            index = 0,
-                            element = newMessage
+
+                        // Ortak AppState'e ekle.
+                        appState.upsertVaultItem(
+                            newVaultItem
                         )
 
-                        nextMessageNumber++
 
                         selectedMessageId =
                             newId
 
                     } else {
 
-                        // -----------------------------------------
+                        // =====================================
                         // MEVCUT MESAJI DÜZENLE
-                        // -----------------------------------------
+                        // =====================================
 
-                        val index =
-                            messages.indexOfFirst {
-                                it.id == messageId
-                            }
+                        val oldVaultItem =
 
-                        if (index != -1) {
+                            appState.vaultItems
+                                .firstOrNull {
 
-                            val oldMessage =
-                                messages[index]
+                                    it.id ==
+                                            messageId
+                                }
 
-                            messages[index] =
-                                oldMessage.copy(
-                                    title = title,
-                                    recipient = recipient,
-                                    content = content
+
+                        if (
+                            oldVaultItem != null
+                        ) {
+
+                            val updatedVaultItem =
+
+                                oldVaultItem.copy(
+
+                                    title =
+                                        title,
+
+                                    recipient =
+                                        recipient,
+
+                                    description =
+                                        createMessageDescription(
+                                            content
+                                        ),
+
+                                    content =
+                                        content
                                 )
+
+
+                            appState.upsertVaultItem(
+                                updatedVaultItem
+                            )
                         }
+
 
                         selectedMessageId =
                             messageId
                     }
 
 
-                    // Kaydetme işleminden sonra kullanıcının
-                    // mesajın son halini görebilmesi için
-                    // detay ekranına geç.
+                    // Yeni veya düzenlenmiş mesajın
+                    // detay ekranını göster.
                     currentDestination =
                         MessagesDestination.DETAIL
                 }
@@ -341,14 +393,84 @@ fun MessagesCoordinator(
 
 
 // =============================================================
+// VAULT ITEM -> MESSAGE ITEM
+// =============================================================
+
+private fun VaultItemUiModel.toMessageItem(): MessageItem {
+
+    return MessageItem(
+
+        id =
+            id,
+
+        title =
+            title,
+
+        recipient =
+            recipient ?: "Alıcı belirtilmedi",
+
+        date =
+            date,
+
+        category =
+            "Özel Mesaj",
+
+        content =
+            content
+    )
+}
+
+
+// =============================================================
+// MESAJ AÇIKLAMASI
+//
+// Genel kasa / vekil ekranlarında kısa açıklama gerektiği için
+// mesajın ilk kısmını kullanıyoruz.
+// =============================================================
+
+private fun createMessageDescription(
+    content: String
+): String {
+
+    val cleanContent =
+
+        content
+            .replace(
+                "\n",
+                " "
+            )
+            .trim()
+
+
+    return if (
+        cleanContent.length <= 140
+    ) {
+
+        cleanContent
+
+    } else {
+
+        cleanContent
+            .take(
+                137
+            ) +
+                "..."
+    }
+}
+
+
+// =============================================================
 // BUGÜNÜN TARİHİ
 // =============================================================
 
-private fun getCurrentDate(): String {
+private fun getCurrentMessageDate(): String {
 
     return SimpleDateFormat(
         "dd.MM.yyyy",
-        Locale.getDefault()
+        Locale(
+            "tr",
+            "TR"
+        )
     ).format(
         Date()
     )
@@ -356,7 +478,7 @@ private fun getCurrentDate(): String {
 
 
 // =============================================================
-// MESAJLAR MODÜLÜNÜ UÇTAN UCA TEST ETMEK İÇİN PREVIEW
+// PREVIEW
 // =============================================================
 
 @Preview(
@@ -369,7 +491,15 @@ private fun MessagesCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
+        val appState =
+            rememberAppState()
+
+
         MessagesCoordinator(
+
+            appState =
+                appState,
+
             onBackToVault = {}
         )
     }

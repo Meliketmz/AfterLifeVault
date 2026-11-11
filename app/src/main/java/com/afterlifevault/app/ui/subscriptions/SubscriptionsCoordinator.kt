@@ -2,72 +2,90 @@ package com.afterlifevault.app.ui.subscriptions
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 
+// =============================================================
+// ABONELİKLER EKRANLARI
+// =============================================================
+
 private enum class SubscriptionsDestination {
+
     LIST,
+
     DETAIL,
+
     FORM
 }
 
 
+// =============================================================
+// ABONELİKLER COORDINATOR
+// =============================================================
+
 @Composable
 fun SubscriptionsCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
 
     var currentDestination by remember {
+
         mutableStateOf(
             SubscriptionsDestination.LIST
         )
     }
 
 
-    var selectedSubscription by remember {
-        mutableStateOf<SubscriptionItem?>(
+    // =========================================================
+    // SEÇİLEN ABONELİK ID
+    // =========================================================
+
+    var selectedSubscriptionId by remember {
+
+        mutableStateOf<String?>(
             null
         )
     }
 
 
     var isEditing by remember {
-        mutableStateOf(false)
-    }
 
-
-    // =========================================================
-    // DEMO VERİSİ
-    // =========================================================
-
-    val subscriptions = remember {
-
-        mutableStateListOf(
-
-            SubscriptionItem(
-                id = "subscription_1",
-                title = "Netflix Aboneliğim",
-                service = "Netflix",
-                subscriptionType = "Dijital Platform",
-                accountIdentifier = "melike@example.com",
-                recipient = "Ailem",
-                billingInfo = "Aylık olarak yenilenmektedir.",
-                instructions =
-                    "Gerekli durumda abonelik hesabı kontrol edilmeli " +
-                            "ve kullanılmayacaksa resmi hesap ayarları üzerinden iptal edilmelidir.",
-                date = "25.10.2026"
-            )
+        mutableStateOf(
+            false
         )
     }
 
+
+    // =========================================================
+    // SEÇİLEN ABONELİĞİN GÜNCEL HALİ
+    // =========================================================
+
+    val selectedSubscription =
+
+        selectedSubscriptionId?.let { id ->
+
+            appState.subscriptions
+                .firstOrNull { subscription ->
+
+                    subscription.id ==
+                            id
+                }
+        }
+
+
+    // =========================================================
+    // EKRAN YÖNETİMİ
+    // =========================================================
 
     when (
         currentDestination
@@ -80,29 +98,41 @@ fun SubscriptionsCoordinator(
         SubscriptionsDestination.LIST -> {
 
             SubscriptionsScreen(
+
                 subscriptions =
-                    subscriptions,
+                    appState.subscriptions,
+
 
                 onBackClick = {
+
                     onBackToVault()
                 },
 
+
                 onAddClick = {
 
-                    selectedSubscription =
+                    selectedSubscriptionId =
                         null
+
 
                     isEditing =
                         false
+
 
                     currentDestination =
                         SubscriptionsDestination.FORM
                 },
 
+
                 onSubscriptionClick = { subscription ->
 
-                    selectedSubscription =
-                        subscription
+                    selectedSubscriptionId =
+                        subscription.id
+
+
+                    isEditing =
+                        false
+
 
                     currentDestination =
                         SubscriptionsDestination.DETAIL
@@ -126,41 +156,51 @@ fun SubscriptionsCoordinator(
             ) {
 
                 SubscriptionDetailScreen(
+
                     subscription =
                         subscription,
 
+
                     onBackClick = {
 
-                        selectedSubscription =
+                        selectedSubscriptionId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             SubscriptionsDestination.LIST
                     },
+
 
                     onEditClick = {
 
                         isEditing =
                             true
 
+
                         currentDestination =
                             SubscriptionsDestination.FORM
                     },
 
+
                     onDeleteClick = {
 
-                        subscriptions.removeAll {
-
-                            it.id ==
-                                    subscription.id
-                        }
+                        appState.removeSubscription(
+                            subscription.id
+                        )
 
 
-                        selectedSubscription =
+                        selectedSubscriptionId =
                             null
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             SubscriptionsDestination.LIST
@@ -168,6 +208,14 @@ fun SubscriptionsCoordinator(
                 )
 
             } else {
+
+                selectedSubscriptionId =
+                    null
+
+
+                isEditing =
+                    false
+
 
                 currentDestination =
                     SubscriptionsDestination.LIST
@@ -196,8 +244,10 @@ fun SubscriptionsCoordinator(
 
 
             SubscriptionFormScreen(
+
                 existingSubscription =
                     subscriptionBeingEdited,
+
 
                 onBackClick = {
 
@@ -211,13 +261,19 @@ fun SubscriptionsCoordinator(
 
                     } else {
 
-                        selectedSubscription =
+                        selectedSubscriptionId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             SubscriptionsDestination.LIST
                     }
                 },
+
 
                 onSaveClick = {
                         title,
@@ -239,43 +295,48 @@ fun SubscriptionsCoordinator(
                     ) {
 
                         val oldSubscription =
-                            selectedSubscription!!
+                            selectedSubscription
 
 
                         val updatedSubscription =
+
                             oldSubscription.copy(
-                                title = title,
-                                service = service,
-                                subscriptionType = subscriptionType,
-                                accountIdentifier = accountIdentifier,
-                                recipient = recipient,
-                                billingInfo = billingInfo,
-                                instructions = instructions
+
+                                title =
+                                    title,
+
+                                service =
+                                    service,
+
+                                subscriptionType =
+                                    subscriptionType,
+
+                                accountIdentifier =
+                                    accountIdentifier,
+
+                                recipient =
+                                    recipient,
+
+                                billingInfo =
+                                    billingInfo,
+
+                                instructions =
+                                    instructions
                             )
 
 
-                        val index =
-                            subscriptions.indexOfFirst {
-
-                                it.id ==
-                                        oldSubscription.id
-                            }
-
-
-                        if (
-                            index >= 0
-                        ) {
-
-                            subscriptions[index] =
-                                updatedSubscription
-                        }
-
-
-                        selectedSubscription =
+                        appState.upsertSubscription(
                             updatedSubscription
+                        )
+
+
+                        selectedSubscriptionId =
+                            updatedSubscription.id
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             SubscriptionsDestination.DETAIL
@@ -287,35 +348,53 @@ fun SubscriptionsCoordinator(
                         // =====================================
 
                         val newSubscription =
+
                             SubscriptionItem(
+
                                 id =
                                     "subscription_${System.currentTimeMillis()}",
-                                title = title,
-                                service = service,
-                                subscriptionType = subscriptionType,
-                                accountIdentifier = accountIdentifier,
-                                recipient = recipient,
-                                billingInfo = billingInfo,
-                                instructions = instructions,
+
+                                title =
+                                    title,
+
+                                service =
+                                    service,
+
+                                subscriptionType =
+                                    subscriptionType,
+
+                                accountIdentifier =
+                                    accountIdentifier,
+
+                                recipient =
+                                    recipient,
+
+                                billingInfo =
+                                    billingInfo,
+
+                                instructions =
+                                    instructions,
+
                                 date =
                                     getCurrentSubscriptionDate()
                             )
 
 
-                        subscriptions.add(
-                            0,
+                        appState.upsertSubscription(
                             newSubscription
                         )
 
 
-                        selectedSubscription =
-                            null
+                        selectedSubscriptionId =
+                            newSubscription.id
+
 
                         isEditing =
                             false
 
+
                         currentDestination =
-                            SubscriptionsDestination.LIST
+                            SubscriptionsDestination.DETAIL
                     }
                 }
             )
@@ -324,25 +403,30 @@ fun SubscriptionsCoordinator(
 }
 
 
+// =============================================================
+// TARİH
+// =============================================================
+
 private fun getCurrentSubscriptionDate(): String {
 
-    val formatter =
-        SimpleDateFormat(
-            "dd.MM.yyyy",
-            Locale(
-                "tr",
-                "TR"
-            )
+    return SimpleDateFormat(
+        "dd.MM.yyyy",
+        Locale(
+            "tr",
+            "TR"
         )
-
-
-    return formatter.format(
+    ).format(
         Date()
     )
 }
 
 
+// =============================================================
+// PREVIEW
+// =============================================================
+
 @Preview(
+    name = "Subscriptions Demo",
     showBackground = true,
     showSystemUi = true
 )
@@ -351,6 +435,16 @@ private fun SubscriptionsCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        SubscriptionsCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        SubscriptionsCoordinator(
+
+            appState =
+                appState,
+
+            onBackToVault = {}
+        )
     }
 }

@@ -14,6 +14,8 @@ import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
 import com.afterlifevault.app.ui.media.MediaCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
 import com.afterlifevault.app.ui.other.OtherCoordinator
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.subscriptions.SubscriptionsCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
@@ -44,6 +46,7 @@ private enum class VaultDestination {
 
 @Composable
 fun VaultCoordinator(
+    appState: AppState,
     onHomeClick: () -> Unit = {},
     onAddVaultItemClick: () -> Unit = {},
     onTrustedContactsClick: () -> Unit = {},
@@ -68,10 +71,89 @@ fun VaultCoordinator(
 
         VaultDestination.VAULT -> {
 
+            val lastWishCount =
+                appState.lastWishes.size
+
+
+            val messageCount =
+
+                appState.vaultItems.count {
+
+                    it.type ==
+                            "Özel Mesaj"
+                }
+
+
+            val mediaCount =
+                appState.mediaItems.size
+
+
+            val documentCount =
+                appState.documents.size
+
+
+            val financialCount =
+                appState.financialItems.size
+
+
+            val digitalAccountCount =
+                appState.digitalAccounts.size
+
+
+            val subscriptionCount =
+                appState.subscriptions.size
+
+
+            val insuranceCount =
+                appState.insuranceItems.size
+
+
+            val otherCount =
+                appState.otherItems.size
+
+
+            val categoryCounts =
+
+                VaultCategoryCounts(
+
+                    lastWishes =
+                        lastWishCount,
+
+                    messages =
+                        messageCount,
+
+                    media =
+                        mediaCount,
+
+                    documents =
+                        documentCount,
+
+                    financial =
+                        financialCount,
+
+                    digitalAccounts =
+                        digitalAccountCount,
+
+                    subscriptions =
+                        subscriptionCount,
+
+                    insurance =
+                        insuranceCount,
+
+                    other =
+                        otherCount
+                )
+
+
             VaultScreen(
+
+                categoryCounts =
+                    categoryCounts,
+
 
                 onHomeClick =
                     onHomeClick,
+
 
                 onVaultClick = {
 
@@ -79,14 +161,18 @@ fun VaultCoordinator(
                         VaultDestination.VAULT
                 },
 
+
                 onAddVaultItemClick =
                     onAddVaultItemClick,
+
 
                 onTrustedContactsClick =
                     onTrustedContactsClick,
 
+
                 onProfileClick =
                     onProfileClick,
+
 
                 onModuleClick = { moduleId ->
 
@@ -155,11 +241,6 @@ fun VaultCoordinator(
                             currentDestination =
                                 VaultDestination.OTHER
                         }
-
-
-                        else -> {
-                            // Tanımsız kategori.
-                        }
                     }
                 }
             )
@@ -173,6 +254,9 @@ fun VaultCoordinator(
         VaultDestination.LAST_WISHES -> {
 
             LastWishesCoordinator(
+
+                appState =
+                    appState,
 
                 onBackToVault = {
 
@@ -191,6 +275,9 @@ fun VaultCoordinator(
 
             MessagesCoordinator(
 
+                appState =
+                    appState,
+
                 onBackToVault = {
 
                     currentDestination =
@@ -207,6 +294,9 @@ fun VaultCoordinator(
         VaultDestination.MEDIA -> {
 
             MediaCoordinator(
+
+                appState =
+                    appState,
 
                 onBackToVault = {
 
@@ -225,6 +315,9 @@ fun VaultCoordinator(
 
             DocumentsCoordinator(
 
+                appState =
+                    appState,
+
                 onBackToVault = {
 
                     currentDestination =
@@ -241,6 +334,9 @@ fun VaultCoordinator(
         VaultDestination.FINANCIAL -> {
 
             FinancialCoordinator(
+
+                appState =
+                    appState,
 
                 onBackToVault = {
 
@@ -259,6 +355,9 @@ fun VaultCoordinator(
 
             DigitalAccountsCoordinator(
 
+                appState =
+                    appState,
+
                 onBackToVault = {
 
                     currentDestination =
@@ -275,6 +374,9 @@ fun VaultCoordinator(
         VaultDestination.SUBSCRIPTIONS -> {
 
             SubscriptionsCoordinator(
+
+                appState =
+                    appState,
 
                 onBackToVault = {
 
@@ -293,6 +395,9 @@ fun VaultCoordinator(
 
             InsuranceCoordinator(
 
+                appState =
+                    appState,
+
                 onBackToVault = {
 
                     currentDestination =
@@ -309,6 +414,9 @@ fun VaultCoordinator(
         VaultDestination.OTHER -> {
 
             OtherCoordinator(
+
+                appState =
+                    appState,
 
                 onBackToVault = {
 
@@ -331,10 +439,21 @@ private fun VaultCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
+        val appState =
+            rememberAppState()
+
+
         VaultCoordinator(
+
+            appState =
+                appState,
+
             onHomeClick = {},
+
             onAddVaultItemClick = {},
+
             onTrustedContactsClick = {},
+
             onProfileClick = {}
         )
     }

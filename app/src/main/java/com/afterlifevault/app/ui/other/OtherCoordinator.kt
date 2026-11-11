@@ -2,78 +2,90 @@ package com.afterlifevault.app.ui.other
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 
+// =============================================================
+// DİĞER EKRANLARI
+// =============================================================
+
 private enum class OtherDestination {
+
     LIST,
+
     DETAIL,
+
     FORM
 }
 
 
+// =============================================================
+// OTHER COORDINATOR
+// =============================================================
+
 @Composable
 fun OtherCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
 
     var currentDestination by remember {
+
         mutableStateOf(
             OtherDestination.LIST
         )
     }
 
 
-    var selectedItem by remember {
-        mutableStateOf<OtherItem?>(
+    // =========================================================
+    // SEÇİLEN EMANET
+    // =========================================================
+
+    var selectedItemId by remember {
+
+        mutableStateOf<String?>(
             null
         )
     }
 
 
     var isEditing by remember {
-        mutableStateOf(false)
-    }
 
-
-    val otherItems = remember {
-
-        mutableStateListOf(
-
-            OtherItem(
-                id = "other_1",
-                title = "Aile Saatim",
-                itemType = "Eşya / Varlık",
-                recipient = "Elif Temiz",
-                instructions =
-                    "Dedemden kalan saatin Elif'e verilmesini istiyorum.",
-                additionalNote =
-                    "Saat çalışma odasındaki çekmecede bulunuyor.",
-                date = "05.11.2026"
-            ),
-
-            OtherItem(
-                id = "other_2",
-                title = "Özel Aile Notu",
-                itemType = "Kişisel Not",
-                recipient = "Ailem",
-                instructions =
-                    "Bu notun yalnızca aile üyelerim tarafından okunmasını istiyorum.",
-                additionalNote =
-                    "Not içerisindeki bilgiler kişiseldir.",
-                date = "01.11.2026"
-            )
+        mutableStateOf(
+            false
         )
     }
 
+
+    // =========================================================
+    // SEÇİLEN KAYDIN GÜNCEL HALİ
+    // =========================================================
+
+    val selectedItem =
+
+        selectedItemId?.let { id ->
+
+            appState.otherItems
+                .firstOrNull { item ->
+
+                    item.id ==
+                            id
+                }
+        }
+
+
+    // =========================================================
+    // EKRAN YÖNETİMİ
+    // =========================================================
 
     when (
         currentDestination
@@ -86,29 +98,41 @@ fun OtherCoordinator(
         OtherDestination.LIST -> {
 
             OtherScreen(
+
                 otherItems =
-                    otherItems,
+                    appState.otherItems,
+
 
                 onBackClick = {
+
                     onBackToVault()
                 },
 
+
                 onAddClick = {
 
-                    selectedItem =
+                    selectedItemId =
                         null
+
 
                     isEditing =
                         false
+
 
                     currentDestination =
                         OtherDestination.FORM
                 },
 
+
                 onItemClick = { item ->
 
-                    selectedItem =
-                        item
+                    selectedItemId =
+                        item.id
+
+
+                    isEditing =
+                        false
+
 
                     currentDestination =
                         OtherDestination.DETAIL
@@ -132,41 +156,51 @@ fun OtherCoordinator(
             ) {
 
                 OtherDetailScreen(
+
                     item =
                         item,
 
+
                     onBackClick = {
 
-                        selectedItem =
+                        selectedItemId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             OtherDestination.LIST
                     },
+
 
                     onEditClick = {
 
                         isEditing =
                             true
 
+
                         currentDestination =
                             OtherDestination.FORM
                     },
 
+
                     onDeleteClick = {
 
-                        otherItems.removeAll {
-
-                            it.id ==
-                                    item.id
-                        }
+                        appState.removeOtherItem(
+                            item.id
+                        )
 
 
-                        selectedItem =
+                        selectedItemId =
                             null
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             OtherDestination.LIST
@@ -174,6 +208,14 @@ fun OtherCoordinator(
                 )
 
             } else {
+
+                selectedItemId =
+                    null
+
+
+                isEditing =
+                    false
+
 
                 currentDestination =
                     OtherDestination.LIST
@@ -202,8 +244,10 @@ fun OtherCoordinator(
 
 
             OtherFormScreen(
+
                 existingItem =
                     itemBeingEdited,
+
 
                 onBackClick = {
 
@@ -217,13 +261,19 @@ fun OtherCoordinator(
 
                     } else {
 
-                        selectedItem =
+                        selectedItemId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             OtherDestination.LIST
                     }
                 },
+
 
                 onSaveClick = {
                         title,
@@ -243,41 +293,42 @@ fun OtherCoordinator(
                     ) {
 
                         val oldItem =
-                            selectedItem!!
+                            selectedItem
 
 
                         val updatedItem =
+
                             oldItem.copy(
-                                title = title,
-                                itemType = itemType,
-                                recipient = recipient,
-                                instructions = instructions,
-                                additionalNote = additionalNote
+
+                                title =
+                                    title,
+
+                                itemType =
+                                    itemType,
+
+                                recipient =
+                                    recipient,
+
+                                instructions =
+                                    instructions,
+
+                                additionalNote =
+                                    additionalNote
                             )
 
 
-                        val index =
-                            otherItems.indexOfFirst {
-
-                                it.id ==
-                                        oldItem.id
-                            }
-
-
-                        if (
-                            index >= 0
-                        ) {
-
-                            otherItems[index] =
-                                updatedItem
-                        }
-
-
-                        selectedItem =
+                        appState.upsertOtherItem(
                             updatedItem
+                        )
+
+
+                        selectedItemId =
+                            updatedItem.id
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             OtherDestination.DETAIL
@@ -285,37 +336,51 @@ fun OtherCoordinator(
                     } else {
 
                         // =====================================
-                        // YENİ KAYIT
+                        // YENİ DİĞER EMANET
                         // =====================================
 
                         val newItem =
+
                             OtherItem(
+
                                 id =
                                     "other_${System.currentTimeMillis()}",
-                                title = title,
-                                itemType = itemType,
-                                recipient = recipient,
-                                instructions = instructions,
-                                additionalNote = additionalNote,
+
+                                title =
+                                    title,
+
+                                itemType =
+                                    itemType,
+
+                                recipient =
+                                    recipient,
+
+                                instructions =
+                                    instructions,
+
+                                additionalNote =
+                                    additionalNote,
+
                                 date =
                                     getCurrentOtherDate()
                             )
 
 
-                        otherItems.add(
-                            0,
+                        appState.upsertOtherItem(
                             newItem
                         )
 
 
-                        selectedItem =
-                            null
+                        selectedItemId =
+                            newItem.id
+
 
                         isEditing =
                             false
 
+
                         currentDestination =
-                            OtherDestination.LIST
+                            OtherDestination.DETAIL
                     }
                 }
             )
@@ -324,25 +389,30 @@ fun OtherCoordinator(
 }
 
 
+// =============================================================
+// TARİH
+// =============================================================
+
 private fun getCurrentOtherDate(): String {
 
-    val formatter =
-        SimpleDateFormat(
-            "dd.MM.yyyy",
-            Locale(
-                "tr",
-                "TR"
-            )
+    return SimpleDateFormat(
+        "dd.MM.yyyy",
+        Locale(
+            "tr",
+            "TR"
         )
-
-
-    return formatter.format(
+    ).format(
         Date()
     )
 }
 
 
+// =============================================================
+// PREVIEW
+// =============================================================
+
 @Preview(
+    name = "Other Demo",
     showBackground = true,
     showSystemUi = true
 )
@@ -351,6 +421,16 @@ private fun OtherCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        OtherCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        OtherCoordinator(
+
+            appState =
+                appState,
+
+            onBackToVault = {}
+        )
     }
 }

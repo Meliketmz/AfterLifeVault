@@ -2,111 +2,137 @@ package com.afterlifevault.app.ui.financial
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 
+// =============================================================
+// FİNANSAL BİLGİLER EKRANLARI
+// =============================================================
+
 private enum class FinancialDestination {
+
     LIST,
+
     DETAIL,
+
     FORM
 }
 
 
+// =============================================================
+// FINANCIAL COORDINATOR
+// =============================================================
+
 @Composable
 fun FinancialCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
 
     var currentDestination by remember {
+
         mutableStateOf(
             FinancialDestination.LIST
         )
     }
 
 
-    var selectedFinancialItem by remember {
-        mutableStateOf<FinancialItem?>(
+    // =========================================================
+    // SEÇİLEN FİNANSAL EMANET
+    // =========================================================
+
+    var selectedFinancialItemId by remember {
+
+        mutableStateOf<String?>(
             null
         )
     }
 
 
     var isEditing by remember {
-        mutableStateOf(false)
-    }
 
-
-    val financialItems = remember {
-
-        mutableStateListOf(
-
-            FinancialItem(
-                id = "financial_1",
-                title = "Ana Banka Hesabım",
-                financialType = "Banka Hesabı",
-                institution = "Örnek Banka",
-                accountInfo = "TR12 **** **** **** **** **** **",
-                recipient = "Elif Temiz",
-                instructions =
-                    "Bu hesap günlük ödemeler ve birikimler için kullanılmaktadır. " +
-                            "Gerekli durumda banka ile iletişime geçilmelidir.",
-                date = "20.10.2026"
-            ),
-
-
-            FinancialItem(
-                id = "financial_2",
-                title = "Uzun Vadeli Yatırım",
-                financialType = "Yatırım",
-                institution = "Örnek Yatırım Kurumu",
-                accountInfo = "Yatırım hesabı bilgisi",
-                recipient = "Ailem",
-                instructions =
-                    "Yatırım hesabıyla ilgili güncel durum kurumdan teyit edilmelidir.",
-                date = "12.10.2026"
-            )
+        mutableStateOf(
+            false
         )
     }
 
+
+    // =========================================================
+    // SEÇİLEN KAYDIN GÜNCEL HALİ
+    // =========================================================
+
+    val selectedFinancialItem =
+
+        selectedFinancialItemId?.let { id ->
+
+            appState.financialItems
+                .firstOrNull { item ->
+
+                    item.id ==
+                            id
+                }
+        }
+
+
+    // =========================================================
+    // EKRAN YÖNETİMİ
+    // =========================================================
 
     when (
         currentDestination
     ) {
 
+        // =====================================================
+        // LİSTE
+        // =====================================================
+
         FinancialDestination.LIST -> {
 
             FinancialScreen(
+
                 financialItems =
-                    financialItems,
+                    appState.financialItems,
+
 
                 onBackClick = {
+
                     onBackToVault()
                 },
 
+
                 onAddClick = {
 
-                    selectedFinancialItem =
+                    selectedFinancialItemId =
                         null
+
 
                     isEditing =
                         false
+
 
                     currentDestination =
                         FinancialDestination.FORM
                 },
 
+
                 onItemClick = { item ->
 
-                    selectedFinancialItem =
-                        item
+                    selectedFinancialItemId =
+                        item.id
+
+
+                    isEditing =
+                        false
+
 
                     currentDestination =
                         FinancialDestination.DETAIL
@@ -114,6 +140,10 @@ fun FinancialCoordinator(
             )
         }
 
+
+        // =====================================================
+        // DETAY
+        // =====================================================
 
         FinancialDestination.DETAIL -> {
 
@@ -126,37 +156,51 @@ fun FinancialCoordinator(
             ) {
 
                 FinancialDetailScreen(
-                    item = item,
+
+                    item =
+                        item,
+
 
                     onBackClick = {
 
-                        selectedFinancialItem =
+                        selectedFinancialItemId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             FinancialDestination.LIST
                     },
+
 
                     onEditClick = {
 
                         isEditing =
                             true
 
+
                         currentDestination =
                             FinancialDestination.FORM
                     },
 
+
                     onDeleteClick = {
 
-                        financialItems.removeAll {
-                            it.id == item.id
-                        }
+                        appState.removeFinancialItem(
+                            item.id
+                        )
 
-                        selectedFinancialItem =
+
+                        selectedFinancialItemId =
                             null
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             FinancialDestination.LIST
@@ -165,11 +209,23 @@ fun FinancialCoordinator(
 
             } else {
 
+                selectedFinancialItemId =
+                    null
+
+
+                isEditing =
+                    false
+
+
                 currentDestination =
                     FinancialDestination.LIST
             }
         }
 
+
+        // =====================================================
+        // FORM
+        // =====================================================
 
         FinancialDestination.FORM -> {
 
@@ -188,8 +244,10 @@ fun FinancialCoordinator(
 
 
             FinancialFormScreen(
+
                 existingItem =
                     itemBeingEdited,
+
 
                 onBackClick = {
 
@@ -203,13 +261,19 @@ fun FinancialCoordinator(
 
                     } else {
 
-                        selectedFinancialItem =
+                        selectedFinancialItemId =
                             null
+
+
+                        isEditing =
+                            false
+
 
                         currentDestination =
                             FinancialDestination.LIST
                     }
                 },
+
 
                 onSaveClick = {
                         title,
@@ -220,83 +284,110 @@ fun FinancialCoordinator(
                         instructions ->
 
 
+                    // =========================================
+                    // DÜZENLE
+                    // =========================================
+
                     if (
                         isEditing &&
                         selectedFinancialItem != null
                     ) {
 
                         val oldItem =
-                            selectedFinancialItem!!
+                            selectedFinancialItem
 
 
                         val updatedItem =
+
                             oldItem.copy(
-                                title = title,
-                                financialType = financialType,
-                                institution = institution,
-                                accountInfo = accountInfo,
-                                recipient = recipient,
-                                instructions = instructions
+
+                                title =
+                                    title,
+
+                                financialType =
+                                    financialType,
+
+                                institution =
+                                    institution,
+
+                                accountInfo =
+                                    accountInfo,
+
+                                recipient =
+                                    recipient,
+
+                                instructions =
+                                    instructions
                             )
 
 
-                        val index =
-                            financialItems.indexOfFirst {
-
-                                it.id ==
-                                        oldItem.id
-                            }
-
-
-                        if (
-                            index >= 0
-                        ) {
-
-                            financialItems[index] =
-                                updatedItem
-                        }
-
-
-                        selectedFinancialItem =
+                        appState.upsertFinancialItem(
                             updatedItem
+                        )
+
+
+                        selectedFinancialItemId =
+                            updatedItem.id
+
 
                         isEditing =
                             false
+
 
                         currentDestination =
                             FinancialDestination.DETAIL
 
                     } else {
 
+                        // =====================================
+                        // YENİ FİNANSAL EMANET
+                        // =====================================
+
                         val newItem =
+
                             FinancialItem(
+
                                 id =
                                     "financial_${System.currentTimeMillis()}",
-                                title = title,
-                                financialType = financialType,
-                                institution = institution,
-                                accountInfo = accountInfo,
-                                recipient = recipient,
-                                instructions = instructions,
+
+                                title =
+                                    title,
+
+                                financialType =
+                                    financialType,
+
+                                institution =
+                                    institution,
+
+                                accountInfo =
+                                    accountInfo,
+
+                                recipient =
+                                    recipient,
+
+                                instructions =
+                                    instructions,
+
                                 date =
                                     getCurrentFinancialDate()
                             )
 
 
-                        financialItems.add(
-                            0,
+                        appState.upsertFinancialItem(
                             newItem
                         )
 
 
-                        selectedFinancialItem =
-                            null
+                        selectedFinancialItemId =
+                            newItem.id
+
 
                         isEditing =
                             false
 
+
                         currentDestination =
-                            FinancialDestination.LIST
+                            FinancialDestination.DETAIL
                     }
                 }
             )
@@ -305,25 +396,30 @@ fun FinancialCoordinator(
 }
 
 
+// =============================================================
+// TARİH
+// =============================================================
+
 private fun getCurrentFinancialDate(): String {
 
-    val formatter =
-        SimpleDateFormat(
-            "dd.MM.yyyy",
-            Locale(
-                "tr",
-                "TR"
-            )
+    return SimpleDateFormat(
+        "dd.MM.yyyy",
+        Locale(
+            "tr",
+            "TR"
         )
-
-
-    return formatter.format(
+    ).format(
         Date()
     )
 }
 
 
+// =============================================================
+// PREVIEW
+// =============================================================
+
 @Preview(
+    name = "Financial Demo",
     showBackground = true,
     showSystemUi = true
 )
@@ -332,6 +428,16 @@ private fun FinancialCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        FinancialCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        FinancialCoordinator(
+
+            appState =
+                appState,
+
+            onBackToVault = {}
+        )
     }
 }

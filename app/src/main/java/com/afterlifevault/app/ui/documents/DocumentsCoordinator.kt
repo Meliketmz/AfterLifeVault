@@ -2,11 +2,12 @@ package com.afterlifevault.app.ui.documents
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -29,12 +30,25 @@ private enum class DocumentsDestination {
 
 // =============================================================
 // BELGELER MODÜLÜ COORDINATOR
+//
+// Artık kendi ayrı mutableStateListOf listesini oluşturmaz.
+//
+// Bütün belgeler:
+//
+// appState.documents
+//
+// üzerinden yönetilir.
 // =============================================================
 
 @Composable
 fun DocumentsCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
+
+    // =========================================================
+    // EKRAN
+    // =========================================================
 
     var currentDestination by remember {
 
@@ -44,9 +58,17 @@ fun DocumentsCoordinator(
     }
 
 
-    var selectedDocument by remember {
+    // =========================================================
+    // SEÇİLEN BELGE ID
+    //
+    // Nesnenin kopyasını değil benzersiz ID'yi tutuyoruz.
+    // Böylece düzenleme sonrasında güncel veri doğrudan
+    // AppState'ten alınır.
+    // =========================================================
 
-        mutableStateOf<DocumentItem?>(
+    var selectedDocumentId by remember {
+
+        mutableStateOf<String?>(
             null
         )
     }
@@ -54,160 +76,47 @@ fun DocumentsCoordinator(
 
     var isEditingDocument by remember {
 
-        mutableStateOf(false)
-    }
-
-
-    // =========================================================
-    // DEMO VERİLERİ
-    // =========================================================
-
-    val documents = remember {
-
-        mutableStateListOf(
-
-            DocumentItem(
-                id = "document_1",
-
-                title = "Ev Tapusu",
-
-                recipient = "Elif Temiz",
-
-                description =
-                    "Beylikdüzü'ndeki eve ait tapu belgesi. " +
-                            "Gerekli durumda ilgili alıcı tarafından " +
-                            "erişilmesi için saklanmaktadır.",
-
-                date = "18.10.2026",
-
-                attachments = listOf(
-
-                    DocumentAttachment(
-                        fileName =
-                            "ev_tapusu.pdf",
-
-                        mimeType =
-                            "application/pdf",
-
-                        sizeBytes =
-                            3L * 1024L * 1024L
-                    )
-                )
-            ),
-
-
-            DocumentItem(
-                id = "document_2",
-
-                title = "Araç Ruhsatı",
-
-                recipient = "Yetkili Alıcı",
-
-                description =
-                    "Araca ait ruhsat belgesi ve gerekli " +
-                            "durumlarda izlenecek işlemler.",
-
-                date = "11.10.2026",
-
-                attachments = listOf(
-
-                    DocumentAttachment(
-                        fileName =
-                            "arac_ruhsati_on.jpg",
-
-                        mimeType =
-                            "image/jpeg",
-
-                        sizeBytes =
-                            2L * 1024L * 1024L
-                    ),
-
-                    DocumentAttachment(
-                        fileName =
-                            "arac_ruhsati_arka.jpg",
-
-                        mimeType =
-                            "image/jpeg",
-
-                        sizeBytes =
-                            2L * 1024L * 1024L
-                    )
-                )
-            ),
-
-
-            DocumentItem(
-                id = "document_3",
-
-                title =
-                    "Özel Sigorta Belgesi",
-
-                recipient =
-                    "Elif Temiz",
-
-                description =
-                    "Özel sağlık sigortasına ait poliçe " +
-                            "ve gerekli açıklamalar.",
-
-                date =
-                    "03.10.2026",
-
-                attachments = listOf(
-
-                    DocumentAttachment(
-                        fileName =
-                            "sigorta_policesi.pdf",
-
-                        mimeType =
-                            "application/pdf",
-
-                        sizeBytes =
-                            1L * 1024L * 1024L
-                    )
-                )
-            ),
-
-
-            DocumentItem(
-                id = "document_4",
-
-                title =
-                    "Önemli Belge Talimatı",
-
-                recipient =
-                    "Yetkili Alıcı",
-
-                description =
-                    "Evde bulunan fiziksel evrakların " +
-                            "konumu ve yapılması gereken işlemler " +
-                            "hakkındaki yazılı açıklama.",
-
-                date =
-                    "28.09.2026",
-
-                attachments =
-                    emptyList()
-            )
+        mutableStateOf(
+            false
         )
     }
+
+
+    // =========================================================
+    // SEÇİLEN BELGE
+    // =========================================================
+
+    val selectedDocument =
+
+        selectedDocumentId?.let { id ->
+
+            appState.documents
+                .firstOrNull { document ->
+
+                    document.id ==
+                            id
+                }
+        }
 
 
     // =========================================================
     // EKRAN YÖNETİMİ
     // =========================================================
 
-    when (currentDestination) {
+    when (
+        currentDestination
+    ) {
 
-        // -----------------------------------------------------
-        // LİSTE
-        // -----------------------------------------------------
+        // =====================================================
+        // BELGE LİSTESİ
+        // =====================================================
 
         DocumentsDestination.LIST -> {
 
             DocumentsScreen(
 
                 documents =
-                    documents,
+                    appState.documents,
 
 
                 onBackClick = {
@@ -222,11 +131,13 @@ fun DocumentsCoordinator(
 
                 onAddDocumentClick = {
 
-                    selectedDocument =
+                    selectedDocumentId =
                         null
+
 
                     isEditingDocument =
                         false
+
 
                     currentDestination =
                         DocumentsDestination.FORM
@@ -234,13 +145,18 @@ fun DocumentsCoordinator(
 
 
                 // =============================================
-                // DETAY
+                // BELGE DETAYI
                 // =============================================
 
                 onDocumentClick = { document ->
 
-                    selectedDocument =
-                        document
+                    selectedDocumentId =
+                        document.id
+
+
+                    isEditingDocument =
+                        false
+
 
                     currentDestination =
                         DocumentsDestination.DETAIL
@@ -249,9 +165,9 @@ fun DocumentsCoordinator(
         }
 
 
-        // -----------------------------------------------------
-        // DETAY
-        // -----------------------------------------------------
+        // =====================================================
+        // BELGE DETAYI
+        // =====================================================
 
         DocumentsDestination.DETAIL -> {
 
@@ -259,7 +175,9 @@ fun DocumentsCoordinator(
                 selectedDocument
 
 
-            if (document != null) {
+            if (
+                document != null
+            ) {
 
                 DocumentDetailScreen(
 
@@ -269,8 +187,13 @@ fun DocumentsCoordinator(
 
                     onBackClick = {
 
-                        selectedDocument =
+                        selectedDocumentId =
                             null
+
+
+                        isEditingDocument =
+                            false
+
 
                         currentDestination =
                             DocumentsDestination.LIST
@@ -286,6 +209,7 @@ fun DocumentsCoordinator(
                         isEditingDocument =
                             true
 
+
                         currentDestination =
                             DocumentsDestination.FORM
                     },
@@ -297,15 +221,17 @@ fun DocumentsCoordinator(
 
                     onDeleteClick = {
 
-                        documents.removeAll {
-
-                            it.id ==
-                                    document.id
-                        }
+                        appState.removeDocument(
+                            document.id
+                        )
 
 
-                        selectedDocument =
+                        selectedDocumentId =
                             null
+
+
+                        isEditingDocument =
+                            false
 
 
                         currentDestination =
@@ -315,21 +241,31 @@ fun DocumentsCoordinator(
 
             } else {
 
+                selectedDocumentId =
+                    null
+
+
+                isEditingDocument =
+                    false
+
+
                 currentDestination =
                     DocumentsDestination.LIST
             }
         }
 
 
-        // -----------------------------------------------------
-        // FORM
-        // -----------------------------------------------------
+        // =====================================================
+        // YENİ BELGE / BELGE DÜZENLEME
+        // =====================================================
 
         DocumentsDestination.FORM -> {
 
             val documentBeingEdited =
 
-                if (isEditingDocument) {
+                if (
+                    isEditingDocument
+                ) {
 
                     selectedDocument
 
@@ -361,8 +297,13 @@ fun DocumentsCoordinator(
 
                     } else {
 
-                        selectedDocument =
+                        selectedDocumentId =
                             null
+
+
+                        isEditingDocument =
+                            false
+
 
                         currentDestination =
                             DocumentsDestination.LIST
@@ -381,9 +322,9 @@ fun DocumentsCoordinator(
                         attachments ->
 
 
-                    // -----------------------------------------
-                    // DÜZENLE
-                    // -----------------------------------------
+                    // =========================================
+                    // MEVCUT BELGEYİ DÜZENLE
+                    // =========================================
 
                     if (
                         isEditingDocument &&
@@ -391,7 +332,7 @@ fun DocumentsCoordinator(
                     ) {
 
                         val oldDocument =
-                            selectedDocument!!
+                            selectedDocument
 
 
                         val updatedDocument =
@@ -412,23 +353,15 @@ fun DocumentsCoordinator(
                             )
 
 
-                        val index =
-                            documents.indexOfFirst {
-
-                                it.id ==
-                                        oldDocument.id
-                            }
-
-
-                        if (index >= 0) {
-
-                            documents[index] =
-                                updatedDocument
-                        }
-
-
-                        selectedDocument =
+                        // Hem Documents listesi hem genel
+                        // vaultItems listesi güncellenir.
+                        appState.upsertDocument(
                             updatedDocument
+                        )
+
+
+                        selectedDocumentId =
+                            updatedDocument.id
 
 
                         isEditingDocument =
@@ -440,9 +373,9 @@ fun DocumentsCoordinator(
 
                     } else {
 
-                        // -------------------------------------
+                        // =====================================
                         // YENİ BELGE
-                        // -------------------------------------
+                        // =====================================
 
                         val newDocument =
 
@@ -468,14 +401,16 @@ fun DocumentsCoordinator(
                             )
 
 
-                        documents.add(
-                            0,
+                        // Tek işlemle hem belge modülüne
+                        // hem genel Vekiller listesindeki
+                        // emanetlere eklenir.
+                        appState.upsertDocument(
                             newDocument
                         )
 
 
-                        selectedDocument =
-                            null
+                        selectedDocumentId =
+                            newDocument.id
 
 
                         isEditingDocument =
@@ -483,7 +418,7 @@ fun DocumentsCoordinator(
 
 
                         currentDestination =
-                            DocumentsDestination.LIST
+                            DocumentsDestination.DETAIL
                     }
                 }
             )
@@ -493,12 +428,13 @@ fun DocumentsCoordinator(
 
 
 // =============================================================
-// TARİH
+// BUGÜNÜN TARİHİ
 // =============================================================
 
 private fun getCurrentDocumentDate(): String {
 
     val formatter =
+
         SimpleDateFormat(
             "dd.MM.yyyy",
             Locale(
@@ -519,6 +455,7 @@ private fun getCurrentDocumentDate(): String {
 // =============================================================
 
 @Preview(
+    name = "Documents Demo",
     showBackground = true,
     showSystemUi = true
 )
@@ -527,6 +464,16 @@ private fun DocumentsCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        DocumentsCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        DocumentsCoordinator(
+
+            appState =
+                appState,
+
+            onBackToVault = {}
+        )
     }
 }

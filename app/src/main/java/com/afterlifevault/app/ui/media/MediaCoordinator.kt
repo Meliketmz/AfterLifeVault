@@ -2,99 +2,94 @@ package com.afterlifevault.app.ui.media
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 
+// =============================================================
+// FOTOĞRAF / VİDEO EKRANLARI
+// =============================================================
+
 private enum class MediaDestination {
+
     LIST,
+
     DETAIL,
+
     FORM
 }
 
 
+// =============================================================
+// MEDIA COORDINATOR
+// =============================================================
+
 @Composable
 fun MediaCoordinator(
+    appState: AppState,
     onBackToVault: () -> Unit = {}
 ) {
 
     var currentDestination by remember {
+
         mutableStateOf(
             MediaDestination.LIST
         )
     }
 
 
-    var selectedMedia by remember {
-        mutableStateOf<MediaItem?>(
+    // =========================================================
+    // SEÇİLEN MEDYA ID
+    // =========================================================
+
+    var selectedMediaId by remember {
+
+        mutableStateOf<String?>(
             null
         )
     }
 
 
+    // =========================================================
+    // DÜZENLEME MODU
+    // =========================================================
+
     var isEditingMedia by remember {
-        mutableStateOf(false)
-    }
 
-
-    // =========================================================
-    // DEMO VERİLERİ
-    // =========================================================
-
-    val mediaItems = remember {
-
-        mutableStateListOf(
-
-            MediaItem(
-                id = "media_1",
-                title = "Aile Fotoğrafları",
-                recipient = "Elif Temiz",
-                description =
-                    "Ailemiz için önemli olan bazı fotoğraflar.",
-                date = "22.10.2026",
-                attachments = listOf(
-
-                    MediaAttachment(
-                        fileName =
-                            "aile_fotografi.jpg",
-                        mimeType =
-                            "image/jpeg",
-                        sizeBytes =
-                            3L * 1024L * 1024L
-                    )
-                )
-            ),
-
-
-            MediaItem(
-                id = "media_2",
-                title = "Özel Video Mesajı",
-                recipient = "Ailem",
-                description =
-                    "Ailem için saklamak istediğim özel video kaydı.",
-                date = "17.10.2026",
-                attachments = listOf(
-
-                    MediaAttachment(
-                        fileName =
-                            "aile_video_mesaji.mp4",
-                        mimeType =
-                            "video/mp4",
-                        sizeBytes =
-                            24L * 1024L * 1024L
-                    )
-                )
-            )
+        mutableStateOf(
+            false
         )
     }
 
+
+    // =========================================================
+    // SEÇİLEN MEDYANIN GÜNCEL HALİ
+    // =========================================================
+
+    val selectedMedia =
+
+        selectedMediaId?.let { id ->
+
+            appState.mediaItems
+                .firstOrNull { mediaItem ->
+
+                    mediaItem.id ==
+                            id
+                }
+        }
+
+
+    // =========================================================
+    // EKRAN YÖNETİMİ
+    // =========================================================
 
     when (
         currentDestination
@@ -107,26 +102,41 @@ fun MediaCoordinator(
         MediaDestination.LIST -> {
 
             MediaScreen(
-                mediaItems = mediaItems,
+
+                mediaItems =
+                    appState.mediaItems,
+
 
                 onBackClick = {
+
                     onBackToVault()
                 },
 
+
                 onAddMediaClick = {
 
-                    selectedMedia = null
+                    selectedMediaId =
+                        null
 
-                    isEditingMedia = false
+
+                    isEditingMedia =
+                        false
+
 
                     currentDestination =
                         MediaDestination.FORM
                 },
 
+
                 onMediaClick = { mediaItem ->
 
-                    selectedMedia =
-                        mediaItem
+                    selectedMediaId =
+                        mediaItem.id
+
+
+                    isEditingMedia =
+                        false
+
 
                     currentDestination =
                         MediaDestination.DETAIL
@@ -150,35 +160,51 @@ fun MediaCoordinator(
             ) {
 
                 MediaDetailScreen(
-                    mediaItem = mediaItem,
+
+                    mediaItem =
+                        mediaItem,
+
 
                     onBackClick = {
 
-                        selectedMedia =
+                        selectedMediaId =
                             null
+
+
+                        isEditingMedia =
+                            false
+
 
                         currentDestination =
                             MediaDestination.LIST
                     },
+
 
                     onEditClick = {
 
                         isEditingMedia =
                             true
 
+
                         currentDestination =
                             MediaDestination.FORM
                     },
 
+
                     onDeleteClick = {
 
-                        mediaItems.removeAll {
-                            it.id ==
-                                    mediaItem.id
-                        }
+                        appState.removeMediaItem(
+                            mediaItem.id
+                        )
 
-                        selectedMedia =
+
+                        selectedMediaId =
                             null
+
+
+                        isEditingMedia =
+                            false
+
 
                         currentDestination =
                             MediaDestination.LIST
@@ -186,6 +212,14 @@ fun MediaCoordinator(
                 )
 
             } else {
+
+                selectedMediaId =
+                    null
+
+
+                isEditingMedia =
+                    false
+
 
                 currentDestination =
                     MediaDestination.LIST
@@ -214,8 +248,10 @@ fun MediaCoordinator(
 
 
             MediaFormScreen(
+
                 existingMedia =
                     mediaBeingEdited,
+
 
                 onBackClick = {
 
@@ -229,13 +265,19 @@ fun MediaCoordinator(
 
                     } else {
 
-                        selectedMedia =
+                        selectedMediaId =
                             null
+
+
+                        isEditingMedia =
+                            false
+
 
                         currentDestination =
                             MediaDestination.LIST
                     }
                 },
+
 
                 onSaveClick = {
                         title,
@@ -254,41 +296,39 @@ fun MediaCoordinator(
                     ) {
 
                         val oldMedia =
-                            selectedMedia!!
+                            selectedMedia
 
 
                         val updatedMedia =
+
                             oldMedia.copy(
-                                title = title,
-                                recipient = recipient,
-                                description = description,
-                                attachments = attachments
+
+                                title =
+                                    title,
+
+                                recipient =
+                                    recipient,
+
+                                description =
+                                    description,
+
+                                attachments =
+                                    attachments
                             )
 
 
-                        val index =
-                            mediaItems
-                                .indexOfFirst {
-
-                                    it.id ==
-                                            oldMedia.id
-                                }
-
-
-                        if (
-                            index >= 0
-                        ) {
-
-                            mediaItems[index] =
-                                updatedMedia
-                        }
-
-
-                        selectedMedia =
+                        appState.upsertMediaItem(
                             updatedMedia
+                        )
+
+
+                        selectedMediaId =
+                            updatedMedia.id
+
 
                         isEditingMedia =
                             false
+
 
                         currentDestination =
                             MediaDestination.DETAIL
@@ -296,37 +336,48 @@ fun MediaCoordinator(
                     } else {
 
                         // =====================================
-                        // YENİ MEDYA
+                        // YENİ FOTOĞRAF / VİDEO
                         // =====================================
 
                         val newMedia =
+
                             MediaItem(
+
                                 id =
                                     "media_${System.currentTimeMillis()}",
-                                title = title,
-                                recipient = recipient,
-                                description = description,
+
+                                title =
+                                    title,
+
+                                recipient =
+                                    recipient,
+
+                                description =
+                                    description,
+
                                 date =
                                     getCurrentMediaDate(),
+
                                 attachments =
                                     attachments
                             )
 
 
-                        mediaItems.add(
-                            0,
+                        appState.upsertMediaItem(
                             newMedia
                         )
 
 
-                        selectedMedia =
-                            null
+                        selectedMediaId =
+                            newMedia.id
+
 
                         isEditingMedia =
                             false
 
+
                         currentDestination =
-                            MediaDestination.LIST
+                            MediaDestination.DETAIL
                     }
                 }
             )
@@ -334,6 +385,10 @@ fun MediaCoordinator(
     }
 }
 
+
+// =============================================================
+// TARİH
+// =============================================================
 
 private fun getCurrentMediaDate(): String {
 
@@ -349,7 +404,12 @@ private fun getCurrentMediaDate(): String {
 }
 
 
+// =============================================================
+// PREVIEW
+// =============================================================
+
 @Preview(
+    name = "Media Demo",
     showBackground = true,
     showSystemUi = true
 )
@@ -358,6 +418,16 @@ private fun MediaCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        MediaCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        MediaCoordinator(
+
+            appState =
+                appState,
+
+            onBackToVault = {}
+        )
     }
 }

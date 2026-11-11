@@ -2,15 +2,14 @@ package com.afterlifevault.app.ui.trustedcontacts
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.state.AppState
+import com.afterlifevault.app.ui.state.rememberAppState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import com.afterlifevault.app.ui.vault.VaultItemDetailScreen
-import com.afterlifevault.app.ui.vault.demoVaultItems
-import com.afterlifevault.app.ui.vault.findDemoVaultItem
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -38,6 +37,7 @@ private enum class TrustedContactsDestination {
 
 @Composable
 fun TrustedContactsCoordinator(
+    appState: AppState,
     onHomeClick: () -> Unit = {},
     onVaultClick: () -> Unit = {},
     onAddVaultItemClick: () -> Unit = {},
@@ -45,6 +45,7 @@ fun TrustedContactsCoordinator(
 ) {
 
     var currentDestination by remember {
+
         mutableStateOf(
             TrustedContactsDestination.LIST
         )
@@ -56,6 +57,7 @@ fun TrustedContactsCoordinator(
     // =========================================================
 
     var selectedContact by remember {
+
         mutableStateOf<TrustedContactItem?>(
             null
         )
@@ -66,10 +68,11 @@ fun TrustedContactsCoordinator(
     // SEÇİLEN EMANET ID'Sİ
     //
     // Vekil detayından bir emanete tıklandığında
-    // başlığı değil benzersiz ID'si tutulur.
+    // benzersiz ID tutulur.
     // =========================================================
 
     var selectedVaultItemId by remember {
+
         mutableStateOf<String?>(
             null
         )
@@ -77,62 +80,31 @@ fun TrustedContactsCoordinator(
 
 
     var isEditing by remember {
-        mutableStateOf(false)
-    }
 
-
-    // =========================================================
-    // FRONTEND DEMO VEKİLLERİ
-    // =========================================================
-
-    val trustedContacts = remember {
-
-        mutableStateListOf(
-
-            TrustedContactItem(
-                id = "trusted_contact_1",
-                fullName = "Elif Temiz",
-                email = "elif@example.com",
-                relationship = "Aile",
-                note =
-                    "Acil durum sürecinde iletişime geçilecek birincil vekil.",
-                verificationStatus =
-                    TrustedContactVerification.VERIFIED,
-                date = "05.11.2026",
-
-                assignedVaultItemIds =
-                    listOf(
-                        "vault_1",
-                        "vault_2"
-                    )
-            ),
-
-            TrustedContactItem(
-                id = "trusted_contact_2",
-                fullName = "Resul Yılmaz",
-                email = "resul@example.com",
-                relationship = "Arkadaş",
-                note =
-                    "Gerekli durumda ikinci vekil olarak iletişime geçilebilir.",
-                verificationStatus =
-                    TrustedContactVerification.PENDING,
-                date = "07.11.2026",
-
-                assignedVaultItemIds =
-                    listOf(
-                        "vault_10",
-                        "vault_11"
-                    )
-            )
+        mutableStateOf(
+            false
         )
     }
+
+
+    // =========================================================
+    // ARTIK AYRI DEMO VEKİL LİSTESİ YOK
+    //
+    // Tüm vekiller:
+    //
+    // appState.trustedContacts
+    //
+    // içinden alınır.
+    // =========================================================
 
 
     // =========================================================
     // EKRAN YÖNETİMİ
     // =========================================================
 
-    when (currentDestination) {
+    when (
+        currentDestination
+    ) {
 
         // =====================================================
         // VEKİLLER LİSTESİ
@@ -143,42 +115,53 @@ fun TrustedContactsCoordinator(
             TrustedContactsScreen(
 
                 trustedContacts =
-                    trustedContacts,
+                    appState.trustedContacts,
+
 
                 onHomeClick =
                     onHomeClick,
 
+
                 onVaultClick =
                     onVaultClick,
+
 
                 onAddVaultItemClick =
                     onAddVaultItemClick,
 
+
                 onProfileClick =
                     onProfileClick,
+
 
                 onAddClick = {
 
                     selectedContact =
                         null
 
+
                     selectedVaultItemId =
                         null
+
 
                     isEditing =
                         false
 
+
                     currentDestination =
                         TrustedContactsDestination.FORM
                 },
+
 
                 onContactClick = { contact ->
 
                     selectedContact =
                         contact
 
+
                     selectedVaultItemId =
                         null
+
 
                     currentDestination =
                         TrustedContactsDestination.DETAIL
@@ -197,51 +180,63 @@ fun TrustedContactsCoordinator(
                 selectedContact
 
 
-            if (contact != null) {
+            if (
+                contact != null
+            ) {
 
                 TrustedContactDetailScreen(
 
                     contact =
                         contact,
 
+
+                    // Artık demoVaultItems değil,
+                    // ortak emanet listesi kullanılıyor.
                     availableVaultItems =
-                        demoVaultItems,
+                        appState.vaultItems,
+
 
                     onBackClick = {
 
                         selectedVaultItemId =
                             null
 
+
                         selectedContact =
                             null
+
 
                         currentDestination =
                             TrustedContactsDestination.LIST
                     },
+
 
                     onEditClick = {
 
                         isEditing =
                             true
 
+
                         currentDestination =
                             TrustedContactsDestination.FORM
                     },
 
+
                     onDeleteClick = {
 
-                        trustedContacts.removeAll {
-
-                            it.id ==
-                                    contact.id
-                        }
+                        // Ortak state üzerinden sil.
+                        appState.removeTrustedContact(
+                            contact.id
+                        )
 
 
                         selectedVaultItemId =
                             null
 
+
                         selectedContact =
                             null
+
 
                         isEditing =
                             false
@@ -251,22 +246,18 @@ fun TrustedContactsCoordinator(
                             TrustedContactsDestination.LIST
                     },
 
+
                     // =========================================
                     // VEKİL DETAYINDAKİ EMANETE BASILDI
                     //
-                    // Örneğin:
-                    //
-                    // vault_11
-                    // Tapu Belgesi
-                    // Resul Yılmaz
-                    // 04.11.2026
-                    //
+                    // Benzersiz emanet ID'si tutulur.
                     // =========================================
 
                     onVaultItemClick = { vaultItemId ->
 
                         selectedVaultItemId =
                             vaultItemId
+
 
                         currentDestination =
                             TrustedContactsDestination.VAULT_ITEM_DETAIL
@@ -289,7 +280,9 @@ fun TrustedContactsCoordinator(
 
             val contactBeingEdited =
 
-                if (isEditing) {
+                if (
+                    isEditing
+                ) {
 
                     selectedContact
 
@@ -304,8 +297,12 @@ fun TrustedContactsCoordinator(
                 existingContact =
                     contactBeingEdited,
 
+
+                // Vekil atama ekranı da artık
+                // ortak emanet listesini kullanıyor.
                 availableVaultItems =
-                    demoVaultItems,
+                    appState.vaultItems,
+
 
                 onBackClick = {
 
@@ -322,13 +319,16 @@ fun TrustedContactsCoordinator(
                         selectedContact =
                             null
 
+
                         selectedVaultItemId =
                             null
+
 
                         currentDestination =
                             TrustedContactsDestination.LIST
                     }
                 },
+
 
                 onSaveClick = {
                         fullName,
@@ -371,23 +371,15 @@ fun TrustedContactsCoordinator(
                             )
 
 
-                        val index =
-                            trustedContacts.indexOfFirst {
-
-                                it.id ==
-                                        oldContact.id
-                            }
-
-
-                        if (index >= 0) {
-
-                            trustedContacts[index] =
-                                updatedContact
-                        }
+                        // Ortak state içindeki vekili güncelle.
+                        appState.upsertTrustedContact(
+                            updatedContact
+                        )
 
 
                         selectedContact =
                             updatedContact
+
 
                         isEditing =
                             false
@@ -431,8 +423,8 @@ fun TrustedContactsCoordinator(
                             )
 
 
-                        trustedContacts.add(
-                            0,
+                        // Ortak state'e ekle.
+                        appState.upsertTrustedContact(
                             newContact
                         )
 
@@ -440,8 +432,10 @@ fun TrustedContactsCoordinator(
                         selectedContact =
                             null
 
+
                         selectedVaultItemId =
                             null
+
 
                         isEditing =
                             false
@@ -461,12 +455,18 @@ fun TrustedContactsCoordinator(
 
         TrustedContactsDestination.VAULT_ITEM_DETAIL -> {
 
+            // Artık findDemoVaultItem kullanılmıyor.
+            // Emanet doğrudan ortak state içinden bulunuyor.
             val selectedVaultItem =
+
                 selectedVaultItemId?.let { id ->
 
-                    findDemoVaultItem(
-                        id
-                    )
+                    appState.vaultItems
+                        .firstOrNull {
+
+                            it.id ==
+                                    id
+                        }
                 }
 
 
@@ -479,18 +479,14 @@ fun TrustedContactsCoordinator(
                     item =
                         selectedVaultItem,
 
-                    // -----------------------------------------
-                    // Buradaki en önemli kısım:
-                    //
-                    // Geri basılınca Kasam'a veya Vekiller
-                    // listesine değil, tekrar seçili vekilin
-                    // detayına dönüyoruz.
-                    // -----------------------------------------
 
+                    // Geri basıldığında yine seçili
+                    // vekilin detayına dön.
                     onBackClick = {
 
                         selectedVaultItemId =
                             null
+
 
                         currentDestination =
                             TrustedContactsDestination.DETAIL
@@ -499,13 +495,9 @@ fun TrustedContactsCoordinator(
 
             } else {
 
-                // ---------------------------------------------
-                // Herhangi bir nedenle emanet bulunamazsa
-                // güvenli biçimde vekil detayına dön.
-                // ---------------------------------------------
-
                 selectedVaultItemId =
                     null
+
 
                 currentDestination =
                     TrustedContactsDestination.DETAIL
@@ -550,6 +542,13 @@ private fun TrustedContactsCoordinatorPreview() {
 
     AfterLifeVaultTheme {
 
-        TrustedContactsCoordinator()
+        val appState =
+            rememberAppState()
+
+
+        TrustedContactsCoordinator(
+            appState =
+                appState
+        )
     }
 }

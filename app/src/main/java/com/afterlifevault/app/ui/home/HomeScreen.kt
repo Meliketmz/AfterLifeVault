@@ -56,358 +56,654 @@ import com.afterlifevault.app.ui.theme.VaultDarkBg
 import com.afterlifevault.app.ui.theme.VaultPrimary
 import com.afterlifevault.app.ui.theme.VaultSurface
 
+
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
     userName: String = "Melike",
 
-    // Dashboard geçişleri
+    // =========================================================
+    // GERÇEK DASHBOARD VERİLERİ
+    // =========================================================
+
+    activityDaysUntilNextCheck: Int = 24,
+    vaultItemCount: Int = 8,
+    trustedContactCount: Int = 2,
+
+    // =========================================================
+    // AKTİFLİK KONTROLÜ
+    // =========================================================
+
+    onActivityControlClick: () -> Unit = {},
+    onMarkActiveClick: () -> Unit = {},
+
+    // =========================================================
+    // DASHBOARD GEÇİŞLERİ
+    // =========================================================
+
     onVaultClick: () -> Unit = {},
     onTrustedContactsClick: () -> Unit = {},
     onViewAllVaultItemsClick: () -> Unit = {},
     onVaultItemClick: (String) -> Unit = {},
 
-    // Alt navigasyon geçişleri
+    // =========================================================
+    // ALT NAVİGASYON
+    // =========================================================
+
     onHomeClick: () -> Unit = {},
     onAddVaultItemClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
 ) {
+
+    val activityRemainingText =
+
+        when {
+
+            activityDaysUntilNextCheck <= 0 -> {
+
+                "Bugün"
+            }
+
+            else -> {
+
+                "$activityDaysUntilNextCheck gün sonra"
+            }
+        }
+
 
     AppBackground(
         modifier = modifier
     ) {
 
         Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = Color.Transparent,
+            modifier =
+                Modifier.fillMaxSize(),
 
-            // -------------------------------------------------
-            // ALT NAVİGASYON
-            // -------------------------------------------------
+            containerColor =
+                Color.Transparent,
+
             bottomBar = {
 
                 NavigationBar(
-                    containerColor = VaultSurface.copy(alpha = 0.96f)
+                    containerColor =
+                        VaultSurface.copy(
+                            alpha = 0.96f
+                        )
                 ) {
 
+                    // =================================================
                     // ANA SAYFA
+                    // =================================================
+
                     NavigationBarItem(
                         selected = true,
-                        onClick = onHomeClick,
+
+                        onClick =
+                            onHomeClick,
+
                         icon = {
+
                             Icon(
-                                imageVector = Icons.Default.Home,
-                                contentDescription = "Ana Sayfa"
+                                imageVector =
+                                    Icons.Default.Home,
+
+                                contentDescription =
+                                    "Ana Sayfa"
                             )
                         },
+
                         label = {
+
                             Text(
-                                text = "Ana Sayfa",
-                                fontSize = 10.sp
+                                text =
+                                    "Ana Sayfa",
+
+                                fontSize =
+                                    10.sp
                             )
                         },
-                        colors = navigationItemColors()
+
+                        colors =
+                            navigationItemColors()
                     )
 
+
+                    // =================================================
                     // KASAM
+                    // =================================================
+
                     NavigationBarItem(
                         selected = false,
-                        onClick = onVaultClick,
+
+                        onClick =
+                            onVaultClick,
+
                         icon = {
+
                             Icon(
-                                imageVector = Icons.Default.Lock,
-                                contentDescription = "Kasam"
+                                imageVector =
+                                    Icons.Default.Lock,
+
+                                contentDescription =
+                                    "Kasam"
                             )
                         },
+
                         label = {
+
                             Text(
-                                text = "Kasam",
-                                fontSize = 10.sp
+                                text =
+                                    "Kasam",
+
+                                fontSize =
+                                    10.sp
                             )
                         },
-                        colors = navigationItemColors()
+
+                        colors =
+                            navigationItemColors()
                     )
 
+
+                    // =================================================
                     // YENİ EMANET
+                    // =================================================
+
                     NavigationBarItem(
                         selected = false,
-                        onClick = onAddVaultItemClick,
+
+                        onClick =
+                            onAddVaultItemClick,
+
                         icon = {
 
                             Surface(
-                                modifier = Modifier.size(46.dp),
-                                shape = CircleShape,
-                                color = VaultPrimary
+                                modifier =
+                                    Modifier.size(46.dp),
+
+                                shape =
+                                    CircleShape,
+
+                                color =
+                                    VaultPrimary
                             ) {
 
                                 Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
+                                    modifier =
+                                        Modifier.fillMaxSize(),
+
+                                    contentAlignment =
+                                        Alignment.Center
                                 ) {
 
                                     Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "Yeni Emanet",
-                                        tint = VaultDarkBg,
-                                        modifier = Modifier.size(27.dp)
+                                        imageVector =
+                                            Icons.Default.Add,
+
+                                        contentDescription =
+                                            "Yeni Emanet",
+
+                                        tint =
+                                            VaultDarkBg,
+
+                                        modifier =
+                                            Modifier.size(27.dp)
                                     )
                                 }
                             }
                         },
-                        label = null,
-                        colors = navigationItemColors(
-                            indicatorColor = Color.Transparent
-                        )
+
+                        label =
+                            null,
+
+                        colors =
+                            navigationItemColors(
+                                indicatorColor =
+                                    Color.Transparent
+                            )
                     )
 
+
+                    // =================================================
                     // VEKİLLER
+                    // =================================================
+
                     NavigationBarItem(
                         selected = false,
-                        onClick = onTrustedContactsClick,
+
+                        onClick =
+                            onTrustedContactsClick,
+
                         icon = {
+
                             Icon(
-                                imageVector = Icons.Default.Person,
-                                contentDescription = "Vekiller"
+                                imageVector =
+                                    Icons.Default.Person,
+
+                                contentDescription =
+                                    "Vekiller"
                             )
                         },
+
                         label = {
+
                             Text(
-                                text = "Vekiller",
-                                fontSize = 10.sp
+                                text =
+                                    "Vekiller",
+
+                                fontSize =
+                                    10.sp
                             )
                         },
-                        colors = navigationItemColors()
+
+                        colors =
+                            navigationItemColors()
                     )
 
+
+                    // =================================================
                     // PROFİL
+                    // =================================================
+
                     NavigationBarItem(
                         selected = false,
-                        onClick = onProfileClick,
+
+                        onClick =
+                            onProfileClick,
+
                         icon = {
+
                             Icon(
-                                imageVector = Icons.Default.AccountCircle,
-                                contentDescription = "Profil"
+                                imageVector =
+                                    Icons.Default.AccountCircle,
+
+                                contentDescription =
+                                    "Profil"
                             )
                         },
+
                         label = {
+
                             Text(
-                                text = "Profil",
-                                fontSize = 10.sp
+                                text =
+                                    "Profil",
+
+                                fontSize =
+                                    10.sp
                             )
                         },
-                        colors = navigationItemColors()
+
+                        colors =
+                            navigationItemColors()
                     )
                 }
             }
         ) { innerPadding ->
 
-            // -------------------------------------------------
-            // ANA SAYFA
-            // -------------------------------------------------
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 4.dp,
-                        bottom = 4.dp
-                    )
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 4.dp,
+                            bottom = 4.dp
+                        )
             ) {
 
-                // -------------------------------------------------
-                // 1. KARŞILAMA
-                // -------------------------------------------------
-                Text(
-                    text = "İyi akşamlar,",
-                    fontSize = 14.sp,
-                    color = Color.White.copy(alpha = 0.72f)
-                )
+                // =====================================================
+                // KARŞILAMA
+                // =====================================================
 
                 Text(
-                    text = userName,
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    text =
+                        "İyi akşamlar,",
+
+                    fontSize =
+                        14.sp,
+
+                    color =
+                        Color.White.copy(
+                            alpha = 0.72f
+                        )
                 )
+
+
+                Text(
+                    text =
+                        userName,
+
+                    fontSize =
+                        23.sp,
+
+                    fontWeight =
+                        FontWeight.Bold,
+
+                    color =
+                        Color.White
+                )
+
 
                 Spacer(
-                    modifier = Modifier.height(10.dp)
+                    modifier =
+                        Modifier.height(10.dp)
                 )
 
-                // -------------------------------------------------
-                // 2. KASA GÜVENLİĞİ / AKTİFLİK
-                // -------------------------------------------------
+
+                // =====================================================
+                // KASA GÜVENLİĞİ / AKTİFLİK
+                //
+                // Kartın kendisine basılırsa Aktiflik Kontrolü
+                // ekranına gidilir.
+                // =====================================================
+
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = VaultSurface.copy(alpha = 0.94f)
-                    )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+
+                                onActivityControlClick()
+                            },
+
+                    shape =
+                        RoundedCornerShape(20.dp),
+
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor =
+                                VaultSurface.copy(
+                                    alpha = 0.94f
+                                )
+                        )
                 ) {
 
                     Column(
-                        modifier = Modifier.padding(15.dp)
+                        modifier =
+                            Modifier.padding(15.dp)
                     ) {
 
                         Row(
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment =
+                                Alignment.CenterVertically
                         ) {
 
                             Surface(
-                                modifier = Modifier.size(44.dp),
-                                shape = RoundedCornerShape(13.dp),
-                                color = VaultPrimary.copy(alpha = 0.15f)
+                                modifier =
+                                    Modifier.size(44.dp),
+
+                                shape =
+                                    RoundedCornerShape(13.dp),
+
+                                color =
+                                    VaultPrimary.copy(
+                                        alpha = 0.15f
+                                    )
                             ) {
 
                                 Box(
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentAlignment = Alignment.Center
+                                    modifier =
+                                        Modifier.fillMaxSize(),
+
+                                    contentAlignment =
+                                        Alignment.Center
                                 ) {
 
                                     Icon(
-                                        imageVector = Icons.Default.Lock,
-                                        contentDescription = null,
-                                        tint = VaultPrimary,
-                                        modifier = Modifier.size(24.dp)
+                                        imageVector =
+                                            Icons.Default.Lock,
+
+                                        contentDescription =
+                                            null,
+
+                                        tint =
+                                            VaultPrimary,
+
+                                        modifier =
+                                            Modifier.size(24.dp)
                                     )
                                 }
                             }
 
+
                             Spacer(
-                                modifier = Modifier.width(12.dp)
+                                modifier =
+                                    Modifier.width(12.dp)
                             )
+
 
                             Column {
 
                                 Text(
-                                    text = "Kasanız Güvende",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    text =
+                                        "Kasanız Güvende",
+
+                                    fontSize =
+                                        16.sp,
+
+                                    fontWeight =
+                                        FontWeight.Bold,
+
+                                    color =
+                                        Color.White
                                 )
+
 
                                 Spacer(
-                                    modifier = Modifier.height(2.dp)
+                                    modifier =
+                                        Modifier.height(2.dp)
                                 )
 
-                                Text(
-                                    text = "Sonraki aktiflik kontrolü",
-                                    fontSize = 12.sp,
-                                    color = Color.White.copy(alpha = 0.65f)
-                                )
 
                                 Text(
-                                    text = "24 gün sonra",
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = VaultPrimary
+                                    text =
+                                        "Sonraki aktiflik kontrolü",
+
+                                    fontSize =
+                                        12.sp,
+
+                                    color =
+                                        Color.White.copy(
+                                            alpha = 0.65f
+                                        )
+                                )
+
+
+                                // =====================================
+                                // ARTIK SABİT "24 GÜN" DEĞİL
+                                // =====================================
+
+                                Text(
+                                    text =
+                                        activityRemainingText,
+
+                                    fontSize =
+                                        14.sp,
+
+                                    fontWeight =
+                                        FontWeight.Bold,
+
+                                    color =
+                                        VaultPrimary
                                 )
                             }
                         }
 
+
                         Spacer(
-                            modifier = Modifier.height(12.dp)
+                            modifier =
+                                Modifier.height(12.dp)
                         )
+
+
+                        // =============================================
+                        // ŞİMDİ AKTİFİM
+                        // =============================================
 
                         Button(
                             onClick = {
-                                // Aktiflik doğrulaması daha sonra
-                                // backend'e bağlanacak.
+
+                                onMarkActiveClick()
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(46.dp),
-                            shape = RoundedCornerShape(13.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = VaultPrimary,
-                                contentColor = VaultDarkBg
-                            )
+
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(46.dp),
+
+                            shape =
+                                RoundedCornerShape(13.dp),
+
+                            colors =
+                                ButtonDefaults.buttonColors(
+                                    containerColor =
+                                        VaultPrimary,
+
+                                    contentColor =
+                                        VaultDarkBg
+                                )
                         ) {
 
                             Text(
-                                text = "ŞİMDİ AKTİFİM",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
+                                text =
+                                    "ŞİMDİ AKTİFİM",
+
+                                fontSize =
+                                    14.sp,
+
+                                fontWeight =
+                                    FontWeight.Bold
                             )
                         }
                     }
                 }
 
+
                 Spacer(
-                    modifier = Modifier.height(10.dp)
+                    modifier =
+                        Modifier.height(10.dp)
                 )
 
-                // -------------------------------------------------
-                // 3. EMANET / VEKİL İSTATİSTİKLERİ
-                // -------------------------------------------------
+
+                // =====================================================
+                // EMANET / VEKİL İSTATİSTİKLERİ
+                //
+                // Artık sabit 8 ve 2 değil.
+                // =====================================================
+
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier =
+                        Modifier.fillMaxWidth(),
+
+                    horizontalArrangement =
+                        Arrangement.spacedBy(10.dp)
                 ) {
 
                     StatCard(
-                        value = "8",
-                        title = "Emanet",
-                        modifier = Modifier.weight(1f),
-                        onClick = onVaultClick
+                        value =
+                            vaultItemCount.toString(),
+
+                        title =
+                            "Emanet",
+
+                        modifier =
+                            Modifier.weight(1f),
+
+                        onClick =
+                            onVaultClick
                     )
 
+
                     StatCard(
-                        value = "2",
-                        title = "Vekil",
-                        modifier = Modifier.weight(1f),
-                        onClick = onTrustedContactsClick
+                        value =
+                            trustedContactCount.toString(),
+
+                        title =
+                            "Vekil",
+
+                        modifier =
+                            Modifier.weight(1f),
+
+                        onClick =
+                            onTrustedContactsClick
                     )
                 }
 
+
                 Spacer(
-                    modifier = Modifier.height(7.dp)
+                    modifier =
+                        Modifier.height(7.dp)
                 )
 
-                // -------------------------------------------------
-                // 4. SON EMANETLER BAŞLIĞI
-                // -------------------------------------------------
+
+                // =====================================================
+                // SON EMANETLER BAŞLIĞI
+                // =====================================================
+
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(38.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(38.dp),
+
+                    horizontalArrangement =
+                        Arrangement.SpaceBetween,
+
+                    verticalAlignment =
+                        Alignment.CenterVertically
                 ) {
 
                     Text(
-                        text = "Son Emanetler",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        text =
+                            "Son Emanetler",
+
+                        fontSize =
+                            17.sp,
+
+                        fontWeight =
+                            FontWeight.Bold,
+
+                        color =
+                            Color.White
                     )
 
+
                     TextButton(
-                        onClick = onViewAllVaultItemsClick
+                        onClick =
+                            onViewAllVaultItemsClick
                     ) {
 
                         Text(
-                            text = "Tümünü Gör",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = VaultPrimary
+                            text =
+                                "Tümünü Gör",
+
+                            fontSize =
+                                12.sp,
+
+                            fontWeight =
+                                FontWeight.SemiBold,
+
+                            color =
+                                VaultPrimary
                         )
                     }
                 }
 
-                // -------------------------------------------------
-                // 5. SON EMANETLER
-                //
-                // Bu bölüm kalan bütün ekran yüksekliğini alır.
-                // İçeride tam 3 emanet görünür.
-                // -------------------------------------------------
+
+                // =====================================================
+                // SON EMANETLER
+                // =====================================================
+
                 RecentVaultSection(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    onVaultItemClick = onVaultItemClick
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+
+                    onVaultItemClick =
+                        onVaultItemClick
                 )
             }
         }
@@ -415,9 +711,10 @@ fun HomeScreen(
 }
 
 
-// -------------------------------------------------------------
+// =============================================================
 // EMANET / VEKİL SAYI KARTI
-// -------------------------------------------------------------
+// =============================================================
+
 @Composable
 private fun StatCard(
     value: String,
@@ -427,68 +724,89 @@ private fun StatCard(
 ) {
 
     Card(
-        modifier = modifier
-            .clickable {
-                onClick()
-            },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = VaultSurface.copy(alpha = 0.94f)
-        )
+        modifier =
+            modifier
+                .clickable {
+
+                    onClick()
+                },
+
+        shape =
+            RoundedCornerShape(16.dp),
+
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    VaultSurface.copy(
+                        alpha = 0.94f
+                    )
+            )
     ) {
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = 12.dp,
-                    vertical = 11.dp
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = 12.dp,
+                        vertical = 11.dp
+                    ),
+
+            horizontalAlignment =
+                Alignment.CenterHorizontally
         ) {
 
             Text(
-                text = value,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = VaultPrimary,
-                textAlign = TextAlign.Center
+                text =
+                    value,
+
+                fontSize =
+                    22.sp,
+
+                fontWeight =
+                    FontWeight.Bold,
+
+                color =
+                    VaultPrimary,
+
+                textAlign =
+                    TextAlign.Center
             )
+
 
             Spacer(
-                modifier = Modifier.height(1.dp)
+                modifier =
+                    Modifier.height(1.dp)
             )
 
+
             Text(
-                text = title,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                color = Color.White.copy(alpha = 0.78f),
-                textAlign = TextAlign.Center
+                text =
+                    title,
+
+                fontSize =
+                    12.sp,
+
+                fontWeight =
+                    FontWeight.Medium,
+
+                color =
+                    Color.White.copy(
+                        alpha = 0.78f
+                    ),
+
+                textAlign =
+                    TextAlign.Center
             )
         }
     }
 }
 
 
-// -------------------------------------------------------------
-// SON EMANETLER BÖLÜMÜ
-//
-// Burada BoxWithConstraints kullanmıyoruz.
-//
-// LazyColumn içindeki her emanet,
-// Son Emanetler alanının tam 1/3'ünü kaplıyor.
-//
-// Böylece başlangıçta:
-//
-// 1. emanet
-// 2. emanet
-// 3. emanet
-//
-// tam olarak görünür ve alt menüye kadar alan doldurulur.
-//
-// 4-10 arasındaki emanetler kaydırılarak görünür.
-// -------------------------------------------------------------
+// =============================================================
+// SON EMANETLER
+// =============================================================
+
 @Composable
 private fun RecentVaultSection(
     modifier: Modifier = Modifier,
@@ -498,6 +816,7 @@ private fun RecentVaultSection(
     val recentVaultItems = remember {
 
         listOf(
+
             RecentVaultUiItem(
                 id = "vault_1",
                 title = "Anneme Mektup",
@@ -587,137 +906,195 @@ private fun RecentVaultSection(
                 shortLabel = "F",
                 badgeColor = Color(0xFF22C55E)
             )
-        ).take(10)
+        )
+            .take(10)
     }
 
-    val listState = rememberLazyListState()
 
-    // Kullanıcının listede yaklaşık olarak
-    // hangi noktada olduğunu hesaplıyoruz.
+    val listState =
+        rememberLazyListState()
+
+
     val scrollProgress by remember {
 
         derivedStateOf {
 
-            if (recentVaultItems.size <= 3) {
+            if (
+                recentVaultItems.size <= 3
+            ) {
 
                 0f
 
             } else {
 
                 val maxFirstIndex =
-                    (recentVaultItems.size - 3)
+
+                    (
+                            recentVaultItems.size -
+                                    3
+                            )
                         .coerceAtLeast(1)
 
+
                 (
-                        listState.firstVisibleItemIndex
+                        listState
+                            .firstVisibleItemIndex
                             .toFloat() /
                                 maxFirstIndex.toFloat()
                         )
-                    .coerceIn(0f, 1f)
+                    .coerceIn(
+                        0f,
+                        1f
+                    )
             }
         }
     }
 
+
     Box(
-        modifier = modifier
+        modifier =
+            modifier
     ) {
 
-        // -----------------------------------------------------
-        // KAYDIRILABİLİR EMANET LİSTESİ
-        // -----------------------------------------------------
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    end = if (recentVaultItems.size > 3) {
-                        9.dp
-                    } else {
-                        0.dp
-                    }
-                ),
-            state = listState,
-            userScrollEnabled = recentVaultItems.size > 3
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(
+                        end =
+                            if (
+                                recentVaultItems.size > 3
+                            ) {
+                                9.dp
+                            } else {
+                                0.dp
+                            }
+                    ),
+
+            state =
+                listState,
+
+            userScrollEnabled =
+                recentVaultItems.size > 3
         ) {
 
             items(
-                items = recentVaultItems,
+                items =
+                    recentVaultItems,
+
                 key = { item ->
+
                     item.id
                 }
             ) { item ->
 
-                // Her satır görünür alanın tam 1/3'ünü alır.
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillParentMaxHeight(1f / 3f)
-                        .padding(
-                            bottom = 6.dp
-                        )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .fillParentMaxHeight(
+                                1f / 3f
+                            )
+                            .padding(
+                                bottom = 6.dp
+                            )
                 ) {
 
                     RecentVaultItem(
-                        modifier = Modifier.fillMaxSize(),
-                        id = item.id,
-                        title = item.title,
-                        type = item.type,
-                        date = item.date,
-                        shortLabel = item.shortLabel,
-                        badgeColor = item.badgeColor,
-                        onClick = onVaultItemClick
+                        modifier =
+                            Modifier.fillMaxSize(),
+
+                        id =
+                            item.id,
+
+                        title =
+                            item.title,
+
+                        type =
+                            item.type,
+
+                        date =
+                            item.date,
+
+                        shortLabel =
+                            item.shortLabel,
+
+                        badgeColor =
+                            item.badgeColor,
+
+                        onClick =
+                            onVaultItemClick
                     )
                 }
             }
         }
 
-        // -----------------------------------------------------
-        // SAĞDAKİ SCROLL GÖSTERGESİ
-        // -----------------------------------------------------
-        if (recentVaultItems.size > 3) {
+
+        if (
+            recentVaultItems.size > 3
+        ) {
 
             Column(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .clip(
-                        RoundedCornerShape(100.dp)
-                    )
-                    .background(
-                        Color.White.copy(alpha = 0.10f)
-                    )
+                modifier =
+                    Modifier
+                        .align(
+                            Alignment.CenterEnd
+                        )
+                        .width(3.dp)
+                        .fillMaxHeight()
+                        .clip(
+                            RoundedCornerShape(
+                                100.dp
+                            )
+                        )
+                        .background(
+                            Color.White.copy(
+                                alpha = 0.10f
+                            )
+                        )
             ) {
 
-                // Scroll göstergesinden önceki boşluk
-                if (scrollProgress > 0f) {
+                if (
+                    scrollProgress > 0f
+                ) {
 
                     Spacer(
-                        modifier = Modifier.weight(
-                            scrollProgress
-                        )
+                        modifier =
+                            Modifier.weight(
+                                scrollProgress
+                            )
                     )
                 }
 
-                // Turkuaz scroll göstergesi
+
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .clip(
-                            RoundedCornerShape(100.dp)
-                        )
-                        .background(
-                            VaultPrimary.copy(alpha = 0.90f)
-                        )
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clip(
+                                RoundedCornerShape(
+                                    100.dp
+                                )
+                            )
+                            .background(
+                                VaultPrimary.copy(
+                                    alpha = 0.90f
+                                )
+                            )
                 )
 
-                // Scroll göstergesinden sonraki boşluk
-                if (scrollProgress < 1f) {
+
+                if (
+                    scrollProgress < 1f
+                ) {
 
                     Spacer(
-                        modifier = Modifier.weight(
-                            1f - scrollProgress
-                        )
+                        modifier =
+                            Modifier.weight(
+                                1f -
+                                        scrollProgress
+                            )
                     )
                 }
             }
@@ -726,9 +1103,10 @@ private fun RecentVaultSection(
 }
 
 
-// -------------------------------------------------------------
-// TEK EMANET KARTI
-// -------------------------------------------------------------
+// =============================================================
+// TEK SON EMANET
+// =============================================================
+
 @Composable
 private fun RecentVaultItem(
     modifier: Modifier = Modifier,
@@ -742,98 +1120,161 @@ private fun RecentVaultItem(
 ) {
 
     Card(
-        modifier = modifier
-            .clickable {
-                onClick(id)
-            },
-        shape = RoundedCornerShape(15.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = VaultSurface.copy(alpha = 0.94f)
-        )
+        modifier =
+            modifier
+                .clickable {
+
+                    onClick(
+                        id
+                    )
+                },
+
+        shape =
+            RoundedCornerShape(15.dp),
+
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    VaultSurface.copy(
+                        alpha = 0.94f
+                    )
+            )
     ) {
 
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    horizontal = 13.dp,
-                    vertical = 8.dp
-                ),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(
+                        horizontal = 13.dp,
+                        vertical = 8.dp
+                    ),
+
+            verticalAlignment =
+                Alignment.CenterVertically
         ) {
 
-            // Emanet türünü temsil eden renkli kutu
             Surface(
-                modifier = Modifier.size(42.dp),
-                shape = RoundedCornerShape(11.dp),
-                color = badgeColor.copy(alpha = 0.20f)
+                modifier =
+                    Modifier.size(42.dp),
+
+                shape =
+                    RoundedCornerShape(11.dp),
+
+                color =
+                    badgeColor.copy(
+                        alpha = 0.20f
+                    )
             ) {
 
                 Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
+                    modifier =
+                        Modifier.fillMaxSize(),
+
+                    contentAlignment =
+                        Alignment.Center
                 ) {
 
                     Text(
-                        text = shortLabel,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = badgeColor
+                        text =
+                            shortLabel,
+
+                        fontSize =
+                            16.sp,
+
+                        fontWeight =
+                            FontWeight.Bold,
+
+                        color =
+                            badgeColor
                     )
                 }
             }
 
+
             Spacer(
-                modifier = Modifier.width(12.dp)
+                modifier =
+                    Modifier.width(12.dp)
             )
 
-            // Emanet bilgileri
+
             Column(
-                modifier = Modifier.weight(1f)
+                modifier =
+                    Modifier.weight(1f)
             ) {
 
                 Text(
-                    text = title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
-                    maxLines = 1
+                    text =
+                        title,
+
+                    fontSize =
+                        14.sp,
+
+                    fontWeight =
+                        FontWeight.SemiBold,
+
+                    color =
+                        Color.White,
+
+                    maxLines =
+                        1
                 )
+
 
                 Spacer(
-                    modifier = Modifier.height(3.dp)
+                    modifier =
+                        Modifier.height(3.dp)
                 )
 
+
                 Text(
-                    text = "$type • $date",
-                    fontSize = 11.sp,
-                    color = Color.White.copy(alpha = 0.60f),
-                    maxLines = 1
+                    text =
+                        "$type • $date",
+
+                    fontSize =
+                        11.sp,
+
+                    color =
+                        Color.White.copy(
+                            alpha = 0.60f
+                        ),
+
+                    maxLines =
+                        1
                 )
             }
 
+
             Spacer(
-                modifier = Modifier.width(7.dp)
+                modifier =
+                    Modifier.width(7.dp)
             )
 
-            // Emanet detayına gidileceğini gösterir.
+
             Text(
-                text = ">",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Light,
-                color = Color.White.copy(alpha = 0.45f)
+                text =
+                    ">",
+
+                fontSize =
+                    20.sp,
+
+                fontWeight =
+                    FontWeight.Light,
+
+                color =
+                    Color.White.copy(
+                        alpha = 0.45f
+                    )
             )
         }
     }
 }
 
 
-// -------------------------------------------------------------
-// GEÇİCİ SON EMANET MODELİ
-//
-// Backend geldiğinde bu örnek liste kaldırılıp
-// API'den gelen gerçek emanetler kullanılacak.
-// -------------------------------------------------------------
+// =============================================================
+// SON EMANET UI MODELİ
+// =============================================================
+
 private data class RecentVaultUiItem(
     val id: String,
     val title: String,
@@ -844,24 +1285,43 @@ private data class RecentVaultUiItem(
 )
 
 
-// -------------------------------------------------------------
+// =============================================================
 // ALT MENÜ RENKLERİ
-// -------------------------------------------------------------
+// =============================================================
+
 @Composable
 private fun navigationItemColors(
-    indicatorColor: Color = VaultPrimary.copy(alpha = 0.12f)
+    indicatorColor: Color =
+        VaultPrimary.copy(
+            alpha = 0.12f
+        )
 ) = NavigationBarItemDefaults.colors(
-    selectedIconColor = VaultPrimary,
-    selectedTextColor = VaultPrimary,
-    unselectedIconColor = Color.White.copy(alpha = 0.60f),
-    unselectedTextColor = Color.White.copy(alpha = 0.60f),
-    indicatorColor = indicatorColor
+
+    selectedIconColor =
+        VaultPrimary,
+
+    selectedTextColor =
+        VaultPrimary,
+
+    unselectedIconColor =
+        Color.White.copy(
+            alpha = 0.60f
+        ),
+
+    unselectedTextColor =
+        Color.White.copy(
+            alpha = 0.60f
+        ),
+
+    indicatorColor =
+        indicatorColor
 )
 
 
-// -------------------------------------------------------------
-// ANDROID STUDIO PREVIEW
-// -------------------------------------------------------------
+// =============================================================
+// PREVIEW
+// =============================================================
+
 @Preview(
     showBackground = true,
     showSystemUi = true
@@ -872,13 +1332,42 @@ private fun HomeScreenPreview() {
     AfterLifeVaultTheme {
 
         HomeScreen(
-            onVaultClick = {},
-            onTrustedContactsClick = {},
-            onViewAllVaultItemsClick = {},
-            onVaultItemClick = {},
-            onHomeClick = {},
-            onAddVaultItemClick = {},
-            onProfileClick = {}
+
+            activityDaysUntilNextCheck =
+                24,
+
+            vaultItemCount =
+                22,
+
+            trustedContactCount =
+                2,
+
+            onActivityControlClick =
+                {},
+
+            onMarkActiveClick =
+                {},
+
+            onVaultClick =
+                {},
+
+            onTrustedContactsClick =
+                {},
+
+            onViewAllVaultItemsClick =
+                {},
+
+            onVaultItemClick =
+                {},
+
+            onHomeClick =
+                {},
+
+            onAddVaultItemClick =
+                {},
+
+            onProfileClick =
+                {}
         )
     }
 }

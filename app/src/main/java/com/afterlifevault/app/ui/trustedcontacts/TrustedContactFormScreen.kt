@@ -1,6 +1,9 @@
 package com.afterlifevault.app.ui.trustedcontacts
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,24 +11,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afterlifevault.app.ui.components.AppBackground
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
-import com.afterlifevault.app.ui.theme.VaultDarkBg
 import com.afterlifevault.app.ui.theme.VaultPrimary
 import com.afterlifevault.app.ui.theme.VaultSurface
 import com.afterlifevault.app.ui.vault.VaultItemUiModel
@@ -51,12 +48,8 @@ import com.afterlifevault.app.ui.vault.demoVaultItems
 @Composable
 fun TrustedContactFormScreen(
     existingContact: TrustedContactItem? = null,
-
-    availableVaultItems: List<VaultItemUiModel> =
-        demoVaultItems,
-
+    availableVaultItems: List<VaultItemUiModel> = demoVaultItems,
     onBackClick: () -> Unit = {},
-
     onSaveClick: (
         fullName: String,
         email: String,
@@ -66,6 +59,10 @@ fun TrustedContactFormScreen(
     ) -> Unit = { _, _, _, _, _ -> }
 ) {
 
+    // =========================================================
+    // FORM MODU
+    // =========================================================
+
     val isEditMode =
         existingContact != null
 
@@ -74,9 +71,7 @@ fun TrustedContactFormScreen(
     // FORM ALANLARI
     // =========================================================
 
-    var fullName by remember(
-        existingContact?.id
-    ) {
+    var fullName by remember(existingContact?.id) {
 
         mutableStateOf(
             existingContact
@@ -86,9 +81,7 @@ fun TrustedContactFormScreen(
     }
 
 
-    var email by remember(
-        existingContact?.id
-    ) {
+    var email by remember(existingContact?.id) {
 
         mutableStateOf(
             existingContact
@@ -98,23 +91,17 @@ fun TrustedContactFormScreen(
     }
 
 
-    var relationship by remember(
-        existingContact?.id
-    ) {
+    var relationship by remember(existingContact?.id) {
 
         mutableStateOf(
             existingContact
                 ?.relationship
-                ?: TrustedContactRelationships
-                    .items
-                    .first()
+                ?: TrustedContactRelationships.items.first()
         )
     }
 
 
-    var note by remember(
-        existingContact?.id
-    ) {
+    var note by remember(existingContact?.id) {
 
         mutableStateOf(
             existingContact
@@ -125,20 +112,12 @@ fun TrustedContactFormScreen(
 
 
     // =========================================================
-    // VEKİLE ATANMIŞ EMANET ID'LERİ
+    // SEÇİLEN EMANETLER
     //
-    // Başlık değil benzersiz ID tutulur.
-    //
-    // Örnek:
-    //
-    // vault_2  = Tapu Belgesi / Elif / 05.08.2026
-    // vault_11 = Tapu Belgesi / Resul / 04.11.2026
-    //
+    // Başlık yerine benzersiz emanet ID'leri tutuluyor.
     // =========================================================
 
-    var selectedVaultItemIds by remember(
-        existingContact?.id
-    ) {
+    var selectedVaultItemIds by remember(existingContact?.id) {
 
         mutableStateOf(
             existingContact
@@ -149,47 +128,81 @@ fun TrustedContactFormScreen(
     }
 
 
-    var showRelationshipMenu by remember {
-        mutableStateOf(false)
+    // =========================================================
+    // AÇIK KATEGORİLER
+    //
+    // İlk açılışta bütün kategoriler kapalıdır.
+    // =========================================================
+
+    var expandedCategories by remember(existingContact?.id) {
+
+        mutableStateOf(
+            emptySet<String>()
+        )
     }
 
+
+    // =========================================================
+    // İLİŞKİ MENÜSÜ
+    // =========================================================
+
+    var relationshipMenuExpanded by remember {
+
+        mutableStateOf(
+            false
+        )
+    }
+
+
+    // =========================================================
+    // FORM DOĞRULAMA
+    // =========================================================
 
     var hasAttemptedSubmit by remember {
-        mutableStateOf(false)
+
+        mutableStateOf(
+            false
+        )
     }
 
 
-    // =========================================================
-    // DOĞRULAMA
-    // =========================================================
+    val trimmedFullName =
+        fullName.trim()
 
-    val isNameValid =
-        fullName
-            .trim()
-            .isNotEmpty()
+
+    val trimmedEmail =
+        email.trim()
+
+
+    val isFullNameValid =
+        trimmedFullName.isNotEmpty()
 
 
     val isEmailValid =
-        email
-            .trim()
-            .let {
 
-                it.contains("@") &&
-                        it.substringAfter("@")
-                            .contains(".")
-            }
+        trimmedEmail.matches(
+            Regex(
+                "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+            )
+        )
+
+
+    val isRelationshipValid =
+        relationship.isNotBlank()
 
 
     val isFormValid =
-        isNameValid &&
-                isEmailValid
+        isFullNameValid &&
+                isEmailValid &&
+                isRelationshipValid
 
 
     // =========================================================
-    // EMANETLERİ KATEGORİLERİNE AYIR
+    // EMANETLERİ KATEGORİLERE AYIR
     // =========================================================
 
     val groupedVaultItems =
+
         availableVaultItems.groupBy { vaultItem ->
 
             trustedContactVaultCategory(
@@ -198,18 +211,59 @@ fun TrustedContactFormScreen(
         }
 
 
+    // Kategorilerin ekranda her zaman aynı sırada
+    // görünmesini sağlıyoruz.
+
+    val preferredCategoryOrder =
+        listOf(
+            "Son İstekler",
+            "Mesajlar",
+            "Fotoğraf / Video",
+            "Belgeler",
+            "Finansal Bilgiler",
+            "Dijital Hesaplar",
+            "Abonelikler",
+            "Sigorta",
+            "Diğer"
+        )
+
+
+    val orderedCategories =
+
+        preferredCategoryOrder
+            .filter { category ->
+
+                groupedVaultItems[
+                    category
+                ]
+                    .orEmpty()
+                    .isNotEmpty()
+            } +
+                groupedVaultItems.keys
+                    .filterNot { category ->
+
+                        category in
+                                preferredCategoryOrder
+                    }
+
+
+    // =========================================================
+    // EKRAN
+    // =========================================================
+
     AppBackground {
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(
-                    rememberScrollState()
-                )
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 14.dp
-                )
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(
+                        rememberScrollState()
+                    )
+                    .padding(
+                        horizontal = 16.dp,
+                        vertical = 14.dp
+                    )
         ) {
 
             // =================================================
@@ -223,22 +277,41 @@ fun TrustedContactFormScreen(
                     Alignment.CenterVertically
             ) {
 
-                IconButton(
-                    onClick =
-                        onBackClick
+                Surface(
+                    modifier =
+                        Modifier.clickable {
+
+                            onBackClick()
+                        },
+                    shape =
+                        RoundedCornerShape(
+                            12.dp
+                        ),
+                    color =
+                        VaultSurface.copy(
+                            alpha = 0.95f
+                        )
                 ) {
 
-                    Icon(
-                        imageVector =
-                            Icons.AutoMirrored
-                                .Filled
-                                .ArrowBack,
-                        contentDescription =
-                            "Geri",
-                        tint =
-                            VaultPrimary
+                    Text(
+                        text = "‹",
+                        modifier =
+                            Modifier.padding(
+                                horizontal = 16.dp,
+                                vertical = 7.dp
+                            ),
+                        fontSize = 30.sp,
+                        color = Color.White
                     )
                 }
+
+
+                Spacer(
+                    modifier =
+                        Modifier.width(
+                            12.dp
+                        )
+                )
 
 
                 Column {
@@ -246,30 +319,28 @@ fun TrustedContactFormScreen(
                     Text(
                         text =
                             if (isEditMode) {
-
                                 "Vekili Düzenle"
-
                             } else {
-
                                 "Yeni Vekil"
                             },
-                        fontSize =
-                            24.sp,
+                        fontSize = 24.sp,
                         fontWeight =
                             FontWeight.Bold,
-                        color =
-                            Color.White
+                        color = Color.White
                     )
 
 
                     Text(
                         text =
-                            "Vekil bilgilerini ve erişebileceği emanetleri belirleyin.",
-                        fontSize =
-                            13.sp,
+                            if (isEditMode) {
+                                "Vekil bilgilerini ve emanet erişimlerini düzenleyin."
+                            } else {
+                                "Güvendiğiniz kişiyi vekil olarak ekleyin."
+                            },
+                        fontSize = 12.sp,
                         color =
                             Color.White.copy(
-                                alpha = 0.65f
+                                alpha = 0.62f
                             )
                     )
                 }
@@ -279,330 +350,232 @@ fun TrustedContactFormScreen(
             Spacer(
                 modifier =
                     Modifier.height(
-                        20.dp
+                        22.dp
                     )
             )
 
 
             // =================================================
-            // TEMEL BİLGİLER
+            // AD SOYAD
             // =================================================
 
-            Card(
+            FormLabel(
+                text = "Ad Soyad"
+            )
+
+
+            OutlinedTextField(
+                value =
+                    fullName,
+                onValueChange = {
+
+                    if (
+                        it.length <= 100
+                    ) {
+
+                        fullName =
+                            it
+                    }
+                },
                 modifier =
                     Modifier.fillMaxWidth(),
-                shape =
-                    RoundedCornerShape(
-                        18.dp
-                    ),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor =
-                            VaultSurface.copy(
-                                alpha = 0.90f
-                            )
+                singleLine = true,
+                placeholder = {
+
+                    Text(
+                        text =
+                            "Örn. Resul Yılmaz"
                     )
-            ) {
+                },
+                isError =
+                    hasAttemptedSubmit &&
+                            !isFullNameValid,
+                supportingText = {
 
-                Column(
-                    modifier =
-                        Modifier.padding(
-                            18.dp
-                        ),
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            16.dp
-                        )
-                ) {
-
-                    // -----------------------------------------
-                    // AD SOYAD
-                    // -----------------------------------------
-
-                    OutlinedTextField(
-                        value =
-                            fullName,
-
-                        onValueChange = {
-
-                            if (
-                                it.length <= 100
-                            ) {
-
-                                fullName =
-                                    it
-                            }
-                        },
-
-                        modifier =
-                            Modifier.fillMaxWidth(),
-
-                        label = {
-
-                            Text(
-                                "Ad Soyad"
-                            )
-                        },
-
-                        placeholder = {
-
-                            Text(
-                                "Örn. Resul Yılmaz"
-                            )
-                        },
-
-                        singleLine =
-                            true,
-
-                        isError =
-                            hasAttemptedSubmit &&
-                                    !isNameValid,
-
-                        supportingText = {
-
-                            if (
-                                hasAttemptedSubmit &&
-                                !isNameValid
-                            ) {
-
-                                Text(
-                                    "Ad soyad boş bırakılamaz."
-                                )
-
-                            } else {
-
-                                Text(
-                                    "${fullName.length} / 100"
-                                )
-                            }
-                        },
-
-                        shape =
-                            RoundedCornerShape(
-                                12.dp
-                            ),
-
-                        colors =
-                            trustedContactFieldColors()
-                    )
-
-
-                    // -----------------------------------------
-                    // E-POSTA
-                    // -----------------------------------------
-
-                    OutlinedTextField(
-                        value =
-                            email,
-
-                        onValueChange = {
-
-                            if (
-                                it.length <= 250
-                            ) {
-
-                                email =
-                                    it
-                            }
-                        },
-
-                        modifier =
-                            Modifier.fillMaxWidth(),
-
-                        label = {
-
-                            Text(
-                                "E-posta"
-                            )
-                        },
-
-                        placeholder = {
-
-                            Text(
-                                "Örn. resul@example.com"
-                            )
-                        },
-
-                        singleLine =
-                            true,
-
-                        isError =
-                            hasAttemptedSubmit &&
-                                    !isEmailValid,
-
-                        supportingText = {
-
-                            if (
-                                hasAttemptedSubmit &&
-                                !isEmailValid
-                            ) {
-
-                                Text(
-                                    "Geçerli bir e-posta adresi girin."
-                                )
-
-                            } else {
-
-                                Text(
-                                    "${email.length} / 250"
-                                )
-                            }
-                        },
-
-                        shape =
-                            RoundedCornerShape(
-                                12.dp
-                            ),
-
-                        colors =
-                            trustedContactFieldColors()
-                    )
-
-
-                    // -----------------------------------------
-                    // YAKINLIK
-                    // -----------------------------------------
-
-                    Column {
+                    if (
+                        hasAttemptedSubmit &&
+                        !isFullNameValid
+                    ) {
 
                         Text(
                             text =
-                                "Yakınlık / İlişki",
-                            fontSize =
-                                12.sp,
-                            color =
-                                Color.White.copy(
-                                    alpha = 0.60f
-                                )
+                                "Ad soyad alanı boş bırakılamaz."
                         )
+                    }
+                },
+                colors =
+                    trustedContactTextFieldColors()
+            )
 
 
-                        Spacer(
-                            modifier =
-                                Modifier.height(
-                                    6.dp
-                                )
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        14.dp
+                    )
+            )
+
+
+            // =================================================
+            // E-POSTA
+            // =================================================
+
+            FormLabel(
+                text = "E-posta"
+            )
+
+
+            OutlinedTextField(
+                value =
+                    email,
+                onValueChange = {
+
+                    if (
+                        it.length <= 150
+                    ) {
+
+                        email =
+                            it
+                    }
+                },
+                modifier =
+                    Modifier.fillMaxWidth(),
+                singleLine = true,
+                placeholder = {
+
+                    Text(
+                        text =
+                            "ornek@email.com"
+                    )
+                },
+                isError =
+                    hasAttemptedSubmit &&
+                            !isEmailValid,
+                supportingText = {
+
+                    if (
+                        hasAttemptedSubmit &&
+                        !isEmailValid
+                    ) {
+
+                        Text(
+                            text =
+                                "Geçerli bir e-posta adresi girin."
                         )
+                    }
+                },
+                colors =
+                    trustedContactTextFieldColors()
+            )
 
 
-                        OutlinedButton(
-                            onClick = {
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        14.dp
+                    )
+            )
 
-                                showRelationshipMenu =
+
+            // =================================================
+            // YAKINLIK
+            // =================================================
+
+            FormLabel(
+                text = "Yakınlık"
+            )
+
+
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+            ) {
+
+                Surface(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+
+                                relationshipMenuExpanded =
                                     true
                             },
-                            modifier =
-                                Modifier.fillMaxWidth(),
-                            shape =
-                                RoundedCornerShape(
-                                    12.dp
-                                )
-                        ) {
+                    shape =
+                        RoundedCornerShape(
+                            12.dp
+                        ),
+                    color =
+                        VaultSurface.copy(
+                            alpha = 0.92f
+                        )
+                ) {
 
-                            Text(
-                                text =
-                                    relationship,
-                                color =
-                                    VaultPrimary
-                            )
-                        }
-
-
-                        DropdownMenu(
-                            expanded =
-                                showRelationshipMenu,
-
-                            onDismissRequest = {
-
-                                showRelationshipMenu =
-                                    false
-                            }
-                        ) {
-
-                            TrustedContactRelationships
-                                .items
-                                .forEach { item ->
-
-                                    DropdownMenuItem(
-
-                                        text = {
-
-                                            Text(
-                                                item
-                                            )
-                                        },
-
-                                        onClick = {
-
-                                            relationship =
-                                                item
-
-                                            showRelationshipMenu =
-                                                false
-                                        }
-                                    )
-                                }
-                        }
-                    }
-
-
-                    // -----------------------------------------
-                    // NOT
-                    // -----------------------------------------
-
-                    OutlinedTextField(
-                        value =
-                            note,
-
-                        onValueChange = {
-
-                            if (
-                                it.length <= 1000
-                            ) {
-
-                                note =
-                                    it
-                            }
-                        },
-
+                    Row(
                         modifier =
-                            Modifier.fillMaxWidth(),
-
-                        label = {
-
-                            Text(
-                                "Açıklama / Not"
-                            )
-                        },
-
-                        placeholder = {
-
-                            Text(
-                                "Vekilin rolüyle ilgili kısa bir not ekleyebilirsiniz."
-                            )
-                        },
-
-                        minLines =
-                            4,
-
-                        maxLines =
-                            8,
-
-                        supportingText = {
-
-                            Text(
-                                "${note.length} / 1000"
-                            )
-                        },
-
-                        shape =
-                            RoundedCornerShape(
-                                12.dp
+                            Modifier.padding(
+                                horizontal = 16.dp,
+                                vertical = 15.dp
                             ),
+                        horizontalArrangement =
+                            Arrangement.SpaceBetween,
+                        verticalAlignment =
+                            Alignment.CenterVertically
+                    ) {
 
-                        colors =
-                            trustedContactFieldColors()
-                    )
+                        Text(
+                            text =
+                                relationship,
+                            color =
+                                Color.White,
+                            fontSize =
+                                14.sp
+                        )
+
+
+                        Text(
+                            text = "⌄",
+                            color =
+                                VaultPrimary,
+                            fontSize =
+                                18.sp
+                        )
+                    }
+                }
+
+
+                DropdownMenu(
+                    expanded =
+                        relationshipMenuExpanded,
+                    onDismissRequest = {
+
+                        relationshipMenuExpanded =
+                            false
+                    }
+                ) {
+
+                    TrustedContactRelationships
+                        .items
+                        .forEach { item ->
+
+                            DropdownMenuItem(
+                                text = {
+
+                                    Text(
+                                        text =
+                                            item
+                                    )
+                                },
+                                onClick = {
+
+                                    relationship =
+                                        item
+
+
+                                    relationshipMenuExpanded =
+                                        false
+                                }
+                            )
+                        }
                 }
             }
 
@@ -611,6 +584,77 @@ fun TrustedContactFormScreen(
                 modifier =
                     Modifier.height(
                         18.dp
+                    )
+            )
+
+
+            // =================================================
+            // NOT
+            // =================================================
+
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth(),
+                horizontalArrangement =
+                    Arrangement.SpaceBetween,
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+
+                FormLabel(
+                    text =
+                        "Not"
+                )
+
+
+                Text(
+                    text =
+                        "${note.length} / 1000",
+                    fontSize =
+                        11.sp,
+                    color =
+                        Color.White.copy(
+                            alpha = 0.48f
+                        )
+                )
+            }
+
+
+            OutlinedTextField(
+                value =
+                    note,
+                onValueChange = {
+
+                    if (
+                        it.length <= 1000
+                    ) {
+
+                        note =
+                            it
+                    }
+                },
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(
+                            130.dp
+                        ),
+                placeholder = {
+
+                    Text(
+                        text =
+                            "Bu vekil hakkında isteğe bağlı bir not ekleyin."
+                    )
+                },
+                colors =
+                    trustedContactTextFieldColors()
+            )
+
+
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        24.dp
                     )
             )
 
@@ -623,7 +667,7 @@ fun TrustedContactFormScreen(
                 text =
                     "Emanet Erişim Yetkileri",
                 fontSize =
-                    18.sp,
+                    17.sp,
                 fontWeight =
                     FontWeight.Bold,
                 color =
@@ -634,30 +678,29 @@ fun TrustedContactFormScreen(
             Spacer(
                 modifier =
                     Modifier.height(
-                        5.dp
+                        4.dp
                     )
             )
 
 
             Text(
                 text =
-                    "Bu vekilin Dead Man’s Switch süreci tamamlandıktan sonra " +
-                            "erişebileceği emanetleri tek tek seçin.",
+                    "Bu vekilin Dead Man’s Switch süreci tamamlandıktan sonra erişebileceği emanetleri tek tek seçin.",
                 fontSize =
                     12.sp,
-                lineHeight =
-                    18.sp,
                 color =
                     Color.White.copy(
-                        alpha = 0.65f
-                    )
+                        alpha = 0.62f
+                    ),
+                lineHeight =
+                    18.sp
             )
 
 
             Spacer(
                 modifier =
                     Modifier.height(
-                        8.dp
+                        10.dp
                     )
             )
 
@@ -677,301 +720,131 @@ fun TrustedContactFormScreen(
             Spacer(
                 modifier =
                     Modifier.height(
-                        12.dp
+                        14.dp
                     )
             )
 
 
             // =================================================
-            // KATEGORİLER VE GERÇEK EMANETLER
+            // ACCORDION KATEGORİLER
             // =================================================
 
-            groupedVaultItems.forEach {
-                    (
-                        category,
-                        items
-                    ) ->
+            if (
+                orderedCategories.isEmpty()
+            ) {
 
-
-                Card(
+                Surface(
                     modifier =
                         Modifier.fillMaxWidth(),
                     shape =
                         RoundedCornerShape(
                             16.dp
                         ),
-                    colors =
-                        CardDefaults.cardColors(
-                            containerColor =
-                                VaultSurface.copy(
-                                    alpha = 0.90f
-                                )
-                        )
-                ) {
-
-                    Column(
-                        modifier =
-                            Modifier.padding(
-                                14.dp
-                            )
-                    ) {
-
-                        // -------------------------------------
-                        // KATEGORİ BAŞLIĞI
-                        // -------------------------------------
-
-                        Text(
-                            text =
-                                category,
-                            fontSize =
-                                14.sp,
-                            fontWeight =
-                                FontWeight.Bold,
-                            color =
-                                VaultPrimary
-                        )
-
-
-                        Spacer(
-                            modifier =
-                                Modifier.height(
-                                    8.dp
-                                )
-                        )
-
-
-                        // -------------------------------------
-                        // EMANETLER
-                        // -------------------------------------
-
-                        items.forEach { vaultItem ->
-
-                            val isSelected =
-                                vaultItem.id in
-                                        selectedVaultItemIds
-
-
-                            Row(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .padding(
-                                            vertical = 3.dp
-                                        ),
-
-                                verticalAlignment =
-                                    Alignment.CenterVertically
-                            ) {
-
-                                Checkbox(
-                                    checked =
-                                        isSelected,
-
-                                    onCheckedChange = { checked ->
-
-                                        selectedVaultItemIds =
-
-                                            if (checked) {
-
-                                                selectedVaultItemIds +
-                                                        vaultItem.id
-
-                                            } else {
-
-                                                selectedVaultItemIds -
-                                                        vaultItem.id
-                                            }
-                                    },
-
-                                    colors =
-                                        CheckboxDefaults.colors(
-
-                                            checkedColor =
-                                                VaultPrimary,
-
-                                            uncheckedColor =
-                                                Color.White.copy(
-                                                    alpha = 0.50f
-                                                ),
-
-                                            checkmarkColor =
-                                                VaultDarkBg
-                                        )
-                                )
-
-
-                                Column(
-                                    modifier =
-                                        Modifier.weight(
-                                            1f
-                                        )
-                                ) {
-
-                                    // ---------------------------------
-                                    // EMANET BAŞLIĞI
-                                    // ---------------------------------
-
-                                    Text(
-                                        text =
-                                            vaultItem.title,
-                                        fontSize =
-                                            13.sp,
-                                        fontWeight =
-                                            FontWeight.SemiBold,
-                                        color =
-                                            Color.White
-                                    )
-
-
-                                    Spacer(
-                                        modifier =
-                                            Modifier.height(
-                                                2.dp
-                                            )
-                                    )
-
-
-                                    // ---------------------------------
-                                    // AYNI İSİMLİ EMANETLERİN AYRIMI
-                                    //
-                                    // Kullanıcı ID görmez.
-                                    // Alıcı + tarih görür.
-                                    // ---------------------------------
-
-                                    Text(
-                                        text =
-                                            "${vaultItem.recipient ?: "Alıcı belirtilmedi"} • ${vaultItem.date}",
-                                        fontSize =
-                                            11.sp,
-                                        color =
-                                            Color.White.copy(
-                                                alpha = 0.58f
-                                            )
-                                    )
-
-
-                                    Spacer(
-                                        modifier =
-                                            Modifier.height(
-                                                2.dp
-                                            )
-                                    )
-
-
-                                    // ---------------------------------
-                                    // ERİŞİM DURUMU
-                                    // ---------------------------------
-
-                                    Text(
-                                        text =
-                                            if (isSelected) {
-
-                                                "Erişim verilecek"
-
-                                            } else {
-
-                                                "Erişim yok"
-                                            },
-                                        fontSize =
-                                            10.sp,
-                                        fontWeight =
-                                            FontWeight.Medium,
-                                        color =
-                                            if (isSelected) {
-
-                                                VaultPrimary
-
-                                            } else {
-
-                                                Color.White.copy(
-                                                    alpha = 0.40f
-                                                )
-                                            }
-                                    )
-                                }
-                            }
-
-
-                            Spacer(
-                                modifier =
-                                    Modifier.height(
-                                        5.dp
-                                    )
-                            )
-                        }
-                    }
-                }
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            10.dp
-                        )
-                )
-            }
-
-
-            // =================================================
-            // ERİŞİM GÜVENLİĞİ
-            // =================================================
-
-            Card(
-                modifier =
-                    Modifier.fillMaxWidth(),
-                shape =
-                    RoundedCornerShape(
-                        16.dp
-                    ),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor =
-                            VaultPrimary.copy(
-                                alpha = 0.10f
-                            )
-                    )
-            ) {
-
-                Column(
-                    modifier =
-                        Modifier.padding(
-                            16.dp
+                    color =
+                        VaultSurface.copy(
+                            alpha = 0.92f
                         )
                 ) {
 
                     Text(
                         text =
-                            "Erişim Güvenliği",
+                            "Henüz atanabilecek bir emanet bulunmuyor.",
+                        modifier =
+                            Modifier.padding(
+                                16.dp
+                            ),
                         fontSize =
-                            14.sp,
-                        fontWeight =
-                            FontWeight.Bold,
+                            13.sp,
                         color =
-                            VaultPrimary
+                            Color.White.copy(
+                                alpha = 0.65f
+                            )
+                    )
+                }
+
+            } else {
+
+                orderedCategories.forEach { category ->
+
+                    val categoryVaultItems =
+                        groupedVaultItems[
+                            category
+                        ].orEmpty()
+
+
+                    val selectedCount =
+                        categoryVaultItems.count { vaultItem ->
+
+                            vaultItem.id in
+                                    selectedVaultItemIds
+                        }
+
+
+                    val isExpanded =
+                        category in
+                                expandedCategories
+
+
+                    VaultCategoryAccordion(
+
+                        category =
+                            category,
+
+                        vaultItems =
+                            categoryVaultItems,
+
+                        selectedVaultItemIds =
+                            selectedVaultItemIds,
+
+                        selectedCount =
+                            selectedCount,
+
+                        isExpanded =
+                            isExpanded,
+
+                        onHeaderClick = {
+
+                            expandedCategories =
+
+                                if (
+                                    isExpanded
+                                ) {
+
+                                    expandedCategories -
+                                            category
+
+                                } else {
+
+                                    expandedCategories +
+                                            category
+                                }
+                        },
+
+                        onVaultItemToggle = { vaultItemId ->
+
+                            selectedVaultItemIds =
+
+                                if (
+                                    vaultItemId in
+                                    selectedVaultItemIds
+                                ) {
+
+                                    selectedVaultItemIds -
+                                            vaultItemId
+
+                                } else {
+
+                                    selectedVaultItemIds +
+                                            vaultItemId
+                                }
+                        }
                     )
 
 
                     Spacer(
                         modifier =
                             Modifier.height(
-                                6.dp
-                            )
-                    )
-
-
-                    Text(
-                        text =
-                            "Vekil bu emanetleri hemen görüntüleyemez. " +
-                                    "Buradaki seçim yalnızca yetkilendirmeyi belirler. " +
-                                    "Erişim, aktiflik kontrolü ve Dead Man’s Switch " +
-                                    "koşulları tamamlandıktan sonra açılır.",
-                        fontSize =
-                            12.sp,
-                        lineHeight =
-                            18.sp,
-                        color =
-                            Color.White.copy(
-                                alpha = 0.75f
+                                10.dp
                             )
                     )
                 }
@@ -981,80 +854,37 @@ fun TrustedContactFormScreen(
             Spacer(
                 modifier =
                     Modifier.height(
-                        16.dp
+                        18.dp
                     )
             )
 
 
             // =================================================
-            // VEKİL DOĞRULAMASI
+            // GÜVENLİK BİLGİSİ
             // =================================================
 
-            Card(
+            InformationCard(
+                title =
+                    "Güvenli erişim",
+                text =
+                    "Bir emaneti bu vekile atamak, içeriğin hemen görüntülenebileceği anlamına gelmez. Erişim yalnızca Dead Man’s Switch ve gerekli doğrulama koşulları tamamlandıktan sonra açılır."
+            )
+
+
+            Spacer(
                 modifier =
-                    Modifier.fillMaxWidth(),
-                shape =
-                    RoundedCornerShape(
-                        16.dp
-                    ),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor =
-                            VaultPrimary.copy(
-                                alpha = 0.10f
-                            )
+                    Modifier.height(
+                        12.dp
                     )
-            ) {
-
-                Column(
-                    modifier =
-                        Modifier.padding(
-                            16.dp
-                        )
-                ) {
-
-                    Text(
-                        text =
-                            "Vekil Doğrulaması",
-                        fontSize =
-                            14.sp,
-                        fontWeight =
-                            FontWeight.Bold,
-                        color =
-                            VaultPrimary
-                    )
+            )
 
 
-                    Spacer(
-                        modifier =
-                            Modifier.height(
-                                6.dp
-                            )
-                    )
-
-
-                    Text(
-                        text =
-                            if (isEditMode) {
-
-                                "Vekilin mevcut doğrulama durumu düzenleme sırasında korunur."
-
-                            } else {
-
-                                "Yeni vekil ilk olarak \"Doğrulanmadı\" durumunda kaydedilir. " +
-                                        "Gerçek e-posta doğrulaması backend bağlantısında yapılacaktır."
-                            },
-                        fontSize =
-                            12.sp,
-                        lineHeight =
-                            18.sp,
-                        color =
-                            Color.White.copy(
-                                alpha = 0.75f
-                            )
-                    )
-                }
-            }
+            InformationCard(
+                title =
+                    "Vekil doğrulaması",
+                text =
+                    "Yeni eklenen vekiller başlangıçta doğrulanmamış olarak kaydedilir. Doğrulama sistemi backend ve e-posta doğrulamasıyla birlikte bağlanacaktır."
+            )
 
 
             Spacer(
@@ -1070,6 +900,23 @@ fun TrustedContactFormScreen(
             // =================================================
 
             Button(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(
+                            54.dp
+                        ),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor =
+                            VaultPrimary,
+                        contentColor =
+                            Color.Black
+                    ),
+                shape =
+                    RoundedCornerShape(
+                        15.dp
+                    ),
                 onClick = {
 
                     hasAttemptedSubmit =
@@ -1082,49 +929,29 @@ fun TrustedContactFormScreen(
 
                         onSaveClick(
 
-                            fullName.trim(),
+                            trimmedFullName,
 
-                            email.trim(),
+                            trimmedEmail,
 
                             relationship,
 
                             note.trim(),
 
-                            selectedVaultItemIds
-                                .toList()
+                            selectedVaultItemIds.toList()
                         )
                     }
-                },
-
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                shape =
-                    RoundedCornerShape(
-                        12.dp
-                    ),
-
-                colors =
-                    ButtonDefaults.buttonColors(
-
-                        containerColor =
-                            VaultPrimary,
-
-                        contentColor =
-                            VaultDarkBg
-                    )
+                }
             ) {
 
                 Text(
                     text =
                         if (isEditMode) {
-
-                            "Değişiklikleri Kaydet"
-
+                            "DEĞİŞİKLİKLERİ KAYDET"
                         } else {
-
-                            "Vekili Kaydet"
+                            "VEKİLİ KAYDET"
                         },
+                    fontSize =
+                        14.sp,
                     fontWeight =
                         FontWeight.Bold
                 )
@@ -1134,8 +961,416 @@ fun TrustedContactFormScreen(
             Spacer(
                 modifier =
                     Modifier.height(
-                        24.dp
+                        20.dp
                     )
+            )
+        }
+    }
+}
+
+
+// =============================================================
+// KATEGORİ ACCORDION
+// =============================================================
+
+@Composable
+private fun VaultCategoryAccordion(
+    category: String,
+    vaultItems: List<VaultItemUiModel>,
+    selectedVaultItemIds: Set<String>,
+    selectedCount: Int,
+    isExpanded: Boolean,
+    onHeaderClick: () -> Unit,
+    onVaultItemToggle: (String) -> Unit
+) {
+
+    Surface(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .animateContentSize(),
+        shape =
+            RoundedCornerShape(
+                18.dp
+            ),
+        color =
+            VaultSurface.copy(
+                alpha = 0.96f
+            )
+    ) {
+
+        Column {
+
+            // =================================================
+            // KATEGORİ BAŞLIĞI
+            // =================================================
+
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+
+                            onHeaderClick()
+                        }
+                        .padding(
+                            horizontal = 15.dp,
+                            vertical = 16.dp
+                        ),
+                verticalAlignment =
+                    Alignment.CenterVertically
+            ) {
+
+                Column(
+                    modifier =
+                        Modifier.weight(
+                            1f
+                        )
+                ) {
+
+                    Text(
+                        text =
+                            category,
+                        fontSize =
+                            14.sp,
+                        fontWeight =
+                            FontWeight.Bold,
+                        color =
+                            VaultPrimary
+                    )
+
+
+                    Spacer(
+                        modifier =
+                            Modifier.height(
+                                3.dp
+                            )
+                    )
+
+
+                    Text(
+                        text =
+                            if (
+                                selectedCount > 0
+                            ) {
+                                "${vaultItems.size} emanet • $selectedCount seçili"
+                            } else {
+                                "${vaultItems.size} emanet"
+                            },
+                        fontSize =
+                            11.sp,
+                        color =
+                            if (
+                                selectedCount > 0
+                            ) {
+                                VaultPrimary.copy(
+                                    alpha = 0.80f
+                                )
+                            } else {
+                                Color.White.copy(
+                                    alpha = 0.48f
+                                )
+                            }
+                    )
+                }
+
+
+                Text(
+                    text =
+                        if (isExpanded) {
+                            "⌄"
+                        } else {
+                            "›"
+                        },
+                    fontSize =
+                        if (isExpanded) {
+                            21.sp
+                        } else {
+                            25.sp
+                        },
+                    color =
+                        Color.White.copy(
+                            alpha = 0.72f
+                        )
+                )
+            }
+
+
+            // =================================================
+            // KATEGORİ İÇERİĞİ
+            // =================================================
+
+            if (
+                isExpanded
+            ) {
+
+                Column(
+                    modifier =
+                        Modifier.padding(
+                            start = 12.dp,
+                            end = 12.dp,
+                            bottom = 12.dp
+                        )
+                ) {
+
+                    vaultItems.forEachIndexed {
+                            index,
+                            vaultItem ->
+
+
+                        VaultPermissionRow(
+
+                            vaultItem =
+                                vaultItem,
+
+                            checked =
+                                vaultItem.id in
+                                        selectedVaultItemIds,
+
+                            onCheckedChange = {
+
+                                onVaultItemToggle(
+                                    vaultItem.id
+                                )
+                            }
+                        )
+
+
+                        if (
+                            index <
+                            vaultItems.lastIndex
+                        ) {
+
+                            Spacer(
+                                modifier =
+                                    Modifier.height(
+                                        5.dp
+                                    )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// =============================================================
+// TEK EMANET SATIRI
+// =============================================================
+
+@Composable
+private fun VaultPermissionRow(
+    vaultItem: VaultItemUiModel,
+    checked: Boolean,
+    onCheckedChange: () -> Unit
+) {
+
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable {
+
+                    onCheckedChange()
+                }
+                .padding(
+                    horizontal = 7.dp,
+                    vertical = 9.dp
+                ),
+        verticalAlignment =
+            Alignment.CenterVertically
+    ) {
+
+        Checkbox(
+            checked =
+                checked,
+            onCheckedChange = {
+
+                onCheckedChange()
+            },
+            colors =
+                CheckboxDefaults.colors(
+                    checkedColor =
+                        VaultPrimary,
+                    checkmarkColor =
+                        Color.Black,
+                    uncheckedColor =
+                        Color.White.copy(
+                            alpha = 0.60f
+                        )
+                )
+        )
+
+
+        Spacer(
+            modifier =
+                Modifier.width(
+                    9.dp
+                )
+        )
+
+
+        Column(
+            modifier =
+                Modifier.weight(
+                    1f
+                )
+        ) {
+
+            Text(
+                text =
+                    vaultItem.title,
+                fontSize =
+                    13.sp,
+                fontWeight =
+                    FontWeight.SemiBold,
+                color =
+                    Color.White
+            )
+
+
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        4.dp
+                    )
+            )
+
+
+            Text(
+                text =
+                    "${vaultItem.recipient ?: "Alıcı belirtilmedi"} • ${vaultItem.date}",
+                fontSize =
+                    11.sp,
+                color =
+                    Color.White.copy(
+                        alpha = 0.58f
+                    )
+            )
+
+
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        5.dp
+                    )
+            )
+
+
+            Text(
+                text =
+                    if (checked) {
+                        "Erişim verilecek"
+                    } else {
+                        "Erişim yok"
+                    },
+                fontSize =
+                    10.sp,
+                color =
+                    if (checked) {
+                        VaultPrimary
+                    } else {
+                        Color.White.copy(
+                            alpha = 0.38f
+                        )
+                    }
+            )
+        }
+    }
+}
+
+
+// =============================================================
+// FORM BAŞLIĞI
+// =============================================================
+
+@Composable
+private fun FormLabel(
+    text: String
+) {
+
+    Text(
+        text =
+            text,
+        modifier =
+            Modifier.padding(
+                bottom = 7.dp
+            ),
+        fontSize =
+            13.sp,
+        fontWeight =
+            FontWeight.SemiBold,
+        color =
+            Color.White.copy(
+                alpha = 0.82f
+            )
+    )
+}
+
+
+// =============================================================
+// BİLGİ KARTI
+// =============================================================
+
+@Composable
+private fun InformationCard(
+    title: String,
+    text: String
+) {
+
+    Surface(
+        modifier =
+            Modifier.fillMaxWidth(),
+        shape =
+            RoundedCornerShape(
+                16.dp
+            ),
+        color =
+            VaultSurface.copy(
+                alpha = 0.90f
+            )
+    ) {
+
+        Column(
+            modifier =
+                Modifier.padding(
+                    15.dp
+                )
+        ) {
+
+            Text(
+                text =
+                    title,
+                fontSize =
+                    13.sp,
+                fontWeight =
+                    FontWeight.Bold,
+                color =
+                    VaultPrimary
+            )
+
+
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        5.dp
+                    )
+            )
+
+
+            Text(
+                text =
+                    text,
+                fontSize =
+                    11.sp,
+                color =
+                    Color.White.copy(
+                        alpha = 0.61f
+                    ),
+                lineHeight =
+                    17.sp
             )
         }
     }
@@ -1147,20 +1382,22 @@ fun TrustedContactFormScreen(
 // =============================================================
 
 @Composable
-private fun trustedContactFieldColors() =
+private fun trustedContactTextFieldColors() =
+
     OutlinedTextFieldDefaults.colors(
+
+        focusedTextColor =
+            Color.White,
+
+        unfocusedTextColor =
+            Color.White,
 
         focusedBorderColor =
             VaultPrimary,
 
         unfocusedBorderColor =
             Color.White.copy(
-                alpha = 0.25f
-            ),
-
-        errorBorderColor =
-            Color(
-                0xFFFF6B6B
+                alpha = 0.22f
             ),
 
         focusedLabelColor =
@@ -1171,14 +1408,21 @@ private fun trustedContactFieldColors() =
                 alpha = 0.60f
             ),
 
-        focusedTextColor =
-            Color.White,
-
-        unfocusedTextColor =
-            Color.White,
-
         cursorColor =
-            VaultPrimary
+            VaultPrimary,
+
+        focusedPlaceholderColor =
+            Color.White.copy(
+                alpha = 0.35f
+            ),
+
+        unfocusedPlaceholderColor =
+            Color.White.copy(
+                alpha = 0.35f
+            ),
+
+        errorTextColor =
+            Color.White
     )
 
 
@@ -1191,10 +1435,44 @@ private fun trustedContactFieldColors() =
     showSystemUi = true
 )
 @Composable
-private fun TrustedContactFormPreview() {
+private fun TrustedContactFormScreenPreview() {
 
     AfterLifeVaultTheme {
 
-        TrustedContactFormScreen()
+        TrustedContactFormScreen(
+
+            existingContact =
+                TrustedContactItem(
+                    id =
+                        "trusted_contact_preview",
+
+                    fullName =
+                        "Resul Yılmaz",
+
+                    email =
+                        "resul@example.com",
+
+                    relationship =
+                        "Arkadaş",
+
+                    note =
+                        "Gerekli durumda iletişime geçilecek vekil.",
+
+                    verificationStatus =
+                        TrustedContactVerification.PENDING,
+
+                    date =
+                        "11.11.2026",
+
+                    assignedVaultItemIds =
+                        listOf(
+                            "vault_10",
+                            "vault_11"
+                        )
+                ),
+
+            availableVaultItems =
+                demoVaultItems
+        )
     }
 }
