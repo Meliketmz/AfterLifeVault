@@ -12,6 +12,7 @@ import com.afterlifevault.app.ui.financial.FinancialCoordinator
 import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
 import com.afterlifevault.app.ui.media.MediaCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
+import com.afterlifevault.app.ui.subscriptions.SubscriptionsCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
 
@@ -29,7 +30,9 @@ private enum class VaultDestination {
 
     FINANCIAL,
 
-    DIGITAL_ACCOUNTS
+    DIGITAL_ACCOUNTS,
+
+    SUBSCRIPTIONS
 }
 
 
@@ -124,6 +127,13 @@ fun VaultCoordinator(
 
                             currentDestination =
                                 VaultDestination.DIGITAL_ACCOUNTS
+                        }
+
+
+                        "subscriptions" -> {
+
+                            currentDestination =
+                                VaultDestination.SUBSCRIPTIONS
                         }
 
 
@@ -228,6 +238,23 @@ fun VaultCoordinator(
         VaultDestination.DIGITAL_ACCOUNTS -> {
 
             DigitalAccountsCoordinator(
+
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
+                }
+            )
+        }
+
+
+        // =====================================================
+        // ABONELİKLER
+        // =====================================================
+
+        VaultDestination.SUBSCRIPTIONS -> {
+
+            SubscriptionsCoordinator(
 
                 onBackToVault = {
 
