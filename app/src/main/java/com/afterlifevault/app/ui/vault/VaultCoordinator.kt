@@ -9,6 +9,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.afterlifevault.app.ui.digitalaccounts.DigitalAccountsCoordinator
 import com.afterlifevault.app.ui.documents.DocumentsCoordinator
 import com.afterlifevault.app.ui.financial.FinancialCoordinator
+import com.afterlifevault.app.ui.insurance.InsuranceCoordinator
 import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
 import com.afterlifevault.app.ui.media.MediaCoordinator
 import com.afterlifevault.app.ui.messages.MessagesCoordinator
@@ -32,7 +33,9 @@ private enum class VaultDestination {
 
     DIGITAL_ACCOUNTS,
 
-    SUBSCRIPTIONS
+    SUBSCRIPTIONS,
+
+    INSURANCE
 }
 
 
@@ -137,6 +140,13 @@ fun VaultCoordinator(
                         }
 
 
+                        "insurance" -> {
+
+                            currentDestination =
+                                VaultDestination.INSURANCE
+                        }
+
+
                         else -> {
                             // Diğer kategoriler daha sonra eklenecek.
                         }
@@ -181,7 +191,7 @@ fun VaultCoordinator(
 
 
         // =====================================================
-        // FOTOĞRAF / VIDEO
+        // FOTOĞRAF / VİDEO
         // =====================================================
 
         VaultDestination.MEDIA -> {
@@ -255,6 +265,23 @@ fun VaultCoordinator(
         VaultDestination.SUBSCRIPTIONS -> {
 
             SubscriptionsCoordinator(
+
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
+                }
+            )
+        }
+
+
+        // =====================================================
+        // SİGORTA
+        // =====================================================
+
+        VaultDestination.INSURANCE -> {
+
+            InsuranceCoordinator(
 
                 onBackToVault = {
 
