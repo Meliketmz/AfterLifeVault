@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
+import com.afterlifevault.app.ui.digitalaccounts.DigitalAccountsCoordinator
 import com.afterlifevault.app.ui.documents.DocumentsCoordinator
 import com.afterlifevault.app.ui.financial.FinancialCoordinator
 import com.afterlifevault.app.ui.lastwishes.LastWishesCoordinator
@@ -26,7 +27,9 @@ private enum class VaultDestination {
 
     DOCUMENTS,
 
-    FINANCIAL
+    FINANCIAL,
+
+    DIGITAL_ACCOUNTS
 }
 
 
@@ -49,6 +52,10 @@ fun VaultCoordinator(
     when (
         currentDestination
     ) {
+
+        // =====================================================
+        // KASAM
+        // =====================================================
 
         VaultDestination.VAULT -> {
 
@@ -113,6 +120,13 @@ fun VaultCoordinator(
                         }
 
 
+                        "digital_accounts" -> {
+
+                            currentDestination =
+                                VaultDestination.DIGITAL_ACCOUNTS
+                        }
+
+
                         else -> {
                             // Diğer kategoriler daha sonra eklenecek.
                         }
@@ -121,6 +135,10 @@ fun VaultCoordinator(
             )
         }
 
+
+        // =====================================================
+        // SON İSTEKLER
+        // =====================================================
 
         VaultDestination.LAST_WISHES -> {
 
@@ -135,6 +153,10 @@ fun VaultCoordinator(
         }
 
 
+        // =====================================================
+        // MESAJLAR
+        // =====================================================
+
         VaultDestination.MESSAGES -> {
 
             MessagesCoordinator(
@@ -147,6 +169,10 @@ fun VaultCoordinator(
             )
         }
 
+
+        // =====================================================
+        // FOTOĞRAF / VIDEO
+        // =====================================================
 
         VaultDestination.MEDIA -> {
 
@@ -161,6 +187,10 @@ fun VaultCoordinator(
         }
 
 
+        // =====================================================
+        // BELGELER
+        // =====================================================
+
         VaultDestination.DOCUMENTS -> {
 
             DocumentsCoordinator(
@@ -174,9 +204,30 @@ fun VaultCoordinator(
         }
 
 
+        // =====================================================
+        // FİNANSAL BİLGİLER
+        // =====================================================
+
         VaultDestination.FINANCIAL -> {
 
             FinancialCoordinator(
+
+                onBackToVault = {
+
+                    currentDestination =
+                        VaultDestination.VAULT
+                }
+            )
+        }
+
+
+        // =====================================================
+        // DİJİTAL HESAPLAR
+        // =====================================================
+
+        VaultDestination.DIGITAL_ACCOUNTS -> {
+
+            DigitalAccountsCoordinator(
 
                 onBackToVault = {
 
