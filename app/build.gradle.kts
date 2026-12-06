@@ -1,7 +1,25 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+}
+
+fun apiBaseUrlField(propertyName: String): String {
+    val value = providers.gradleProperty(propertyName).getOrElse("").trim()
+    if (value.isEmpty()) return "\"\""
+
+    val uri = runCatching { URI(value) }.getOrNull()
+    require(
+        uri != null && uri.scheme == "https" && uri.host != null &&
+            uri.userInfo == null && uri.query == null && uri.fragment == null &&
+            (uri.path.isEmpty() || uri.path == "/") &&
+            (uri.port == -1 || uri.port in 1..65535)
+    ) {
+        "$propertyName yalnızca kimlik bilgisi, sorgu veya ek yol içermeyen bir HTTPS adresi olabilir."
+    }
+    return "\"$value\""
 }
 
 android {
@@ -19,7 +37,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "API_BASE_URL", apiBaseUrlField("afterlifeDevApiBaseUrl"))
+        }
         release {
+            buildConfigField("String", "API_BASE_URL", apiBaseUrlField("afterlifeReleaseApiBaseUrl"))
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -36,6 +58,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -54,6 +77,7 @@ dependencies {
     implementation(libs.androidx.security.crypto)
 
     testImplementation(libs.junit)
+    testImplementation(libs.json.jvm)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
