@@ -105,6 +105,41 @@ internal class BackendAccountClient(
         }
     }
 
+    internal suspend fun peopleRequest(
+        session: BackendSession, method: String, path: String, statuses: Set<Int>, body: JSONObject? = null,
+    ): Pair<Int, String> = withContext(Dispatchers.IO) {
+        if (!session.isActiveFor(origin, nowMillis())) throw AccountHttpException(401)
+        val connection = connect(path)
+        try {
+            connection.requestMethod = method
+            connection.useCaches = false
+            connection.setRequestProperty("Authorization", "Bearer ${session.token}")
+            if (body != null) {
+                val bytes = body.toString().toByteArray(Charsets.UTF_8)
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                connection.setFixedLengthStreamingMode(bytes.size)
+                connection.outputStream.use { it.write(bytes) }
+            }
+            val status = connection.responseCode
+            if (status !in statuses) throw AccountHttpException(status)
+            val result = if (status == 204) "" else connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                val text = StringBuilder()
+                val buffer = CharArray(4096)
+                var count = reader.read(buffer)
+                while (count != -1) {
+                    require(text.length + count <= 2 * 1024 * 1024)
+                    text.append(buffer, 0, count)
+                    count = reader.read(buffer)
+                }
+                text.toString()
+            }
+            status to result
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private suspend fun post(path: String, expectedStatus: Int, payload: JSONObject): JSONObject =
         withContext(Dispatchers.IO) {
             val connection = connect(path)

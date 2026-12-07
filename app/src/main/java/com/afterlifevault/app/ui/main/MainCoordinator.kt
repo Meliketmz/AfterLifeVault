@@ -33,6 +33,7 @@ import com.afterlifevault.app.ui.theme.VaultOnBackground
 import com.afterlifevault.app.ui.theme.VaultSurface
 import com.afterlifevault.app.ui.trustedcontacts.TrustedContactVerification
 import com.afterlifevault.app.ui.trustedcontacts.TrustedContactsCoordinator
+import com.afterlifevault.app.ui.trustedcontacts.RemotePeopleScreen
 import com.afterlifevault.app.ui.vault.AllVaultItemsScreen
 import com.afterlifevault.app.ui.vault.RemoteTextVaultScreen
 import com.afterlifevault.app.ui.vault.VaultCategory
@@ -43,12 +44,14 @@ import com.afterlifevault.app.ui.vault.VaultItemDetailScreen
 internal fun MainCoordinator(
     onSignOut: () -> Unit,
     account: ServerAccountProfile? = null,
+    remotePeopleAccount: RemoteAccountViewModel? = null,
     remoteVaultAccount: RemoteAccountViewModel? = null,
     demoName: String? = null,
     appState: AppState = rememberAppState(includeDemoData = account == null),
 ) {
     var navigation by remember { mutableStateOf(MainNavigation()) }
     var pickingCategory by remember { mutableStateOf(false) }
+    var remoteTrustedCount by remember { mutableStateOf<Int?>(null) }
 
     val goHome = { navigation = navigation.go(MainDestination.HOME) }
     val goVault = { navigation = navigation.go(MainDestination.VAULT) }
@@ -71,7 +74,7 @@ internal fun MainCoordinator(
             showRemoteTextVault = remoteVaultAccount != null,
             activityDaysUntilNextCheck = calculateDaysUntilNextActivityCheck(appState.activityControlSettings),
             vaultItemCount = appState.vaultItems.size,
-            trustedContactCount = appState.trustedContacts.size,
+            trustedContactCount = if (remotePeopleAccount == null) appState.trustedContacts.size else remoteTrustedCount,
             onActivityControlClick = { navigation = navigation.go(MainDestination.ACTIVITY_CONTROL) },
             onMarkActiveClick = appState::markUserActive,
             onVaultClick = goVault,
@@ -103,13 +106,19 @@ internal fun MainCoordinator(
                 )
             }
         }
-        MainDestination.TRUSTED_CONTACTS -> TrustedContactsCoordinator(
-            appState = appState,
-            onHomeClick = goHome,
-            onVaultClick = goVault,
-            onAddVaultItemClick = addItem,
-            onProfileClick = goProfile,
-        )
+        MainDestination.TRUSTED_CONTACTS -> {
+            if (remotePeopleAccount != null) {
+                RemotePeopleScreen(remotePeopleAccount, { remoteTrustedCount = it }, goHome)
+            } else {
+                TrustedContactsCoordinator(
+                    appState = appState,
+                    onHomeClick = goHome,
+                    onVaultClick = goVault,
+                    onAddVaultItemClick = addItem,
+                    onProfileClick = goProfile,
+                )
+            }
+        }
         MainDestination.PROFILE -> ProfileScreen(account, demoName, goHome, onSignOut)
         MainDestination.ALL_VAULT_ITEMS -> AllVaultItemsScreen(
             items = appState.vaultItems,

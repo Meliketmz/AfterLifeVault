@@ -85,6 +85,61 @@ class EncryptedVaultHttpsTest {
     private suspend fun <T> value(result: Flow<VaultResult<T>>): T =
         (result.last() as VaultResult.Success<T>).value
 
+    @Test
+    fun peopleRolesAndAssignmentsUseOwnerScopedHttps() = runBlocking {
+        val fixturePath = System.getenv("AFTERLIFE_VAULT_HTTPS_FIXTURE")
+        assumeTrue(!fixturePath.isNullOrBlank())
+        val fixture = JSONObject(File(requireNotNull(fixturePath)).readText())
+        val origin = fixture.getString("origin")
+        assertEquals("127.0.0.1", URI(origin).host)
+        assertEquals("https", URI(origin).scheme)
+        val connection = tlsConnection(File(fixture.getString("certificate")))
+        val auth = BackendAccountClient(origin, openConnection = connection)
+        val accounts = fixture.getJSONArray("accounts")
+        val ownerFixture = accounts.getJSONObject(2)
+        val otherFixture = accounts.getJSONObject(3)
+        val owner = auth.login(ownerFixture.getString("email"), ownerFixture.getString("password"))
+        val other = auth.login(otherFixture.getString("email"), otherFixture.getString("password"))
+        val people = PeopleClient(auth)
+        val contactRole = PersonRole.TRUSTED_CONTACT
+        val recipientRole = PersonRole.RECIPIENT
+        val email = "person-${UUID.randomUUID()}@example.invalid"
+        assertEquals(false, people.save(owner, contactRole, null, "Sentetik kişi", email))
+        assertEquals(true, people.save(owner, contactRole, null, "Sentetik kişi", email))
+        assertEquals(false, people.save(owner, recipientRole, null, "Sentetik kişi", email))
+        val contact = people.list(owner, contactRole).single()
+        val recipient = people.list(owner, recipientRole).single()
+        assertEquals("draft", contact.status)
+        assertTrue(contact.id != recipient.id)
+        assertEquals(emptyList<ServerPerson>(), people.list(other, recipientRole))
+        assertEquals(false, people.save(owner, contactRole, contact.id, "Güncel vekil", email))
+        assertEquals(false, people.save(owner, recipientRole, recipient.id, "Güncel alıcı", email))
+        assertEquals("Güncel vekil", people.list(owner, contactRole).single().name)
+        assertEquals("Güncel alıcı", people.list(owner, recipientRole).single().name)
+
+        val vault = EncryptedVaultClient(origin, openConnection = connection)
+        val recovery = VaultRecoveryManager(vault, MemoryVaultKeyCache(), { owner })
+        val setup = recovery.startSetup()
+        val unlocked = recovery.finishSetup(setup, setup.code)
+        val repo = EncryptedVaultRepository(vault, unlocked.ownerId, { owner }, unlocked.key)
+        val item = value(repo.create(UUID.randomUUID(), "Sentetik başlık", "Sentetik içerik"))
+        assertEquals(listOf(AssignmentItem(item.id, "messages")), people.catalog(owner))
+        assertEquals(emptyList<AssignmentItem>(), people.catalog(other))
+        val wrongRole = runCatching { people.assign(owner, contact.id, item.id, true) }.exceptionOrNull() as AccountHttpException
+        assertEquals(404, wrongRole.statusCode)
+        val crossAccount = runCatching { people.assign(other, recipient.id, item.id, true) }.exceptionOrNull() as AccountHttpException
+        assertEquals(404, crossAccount.statusCode)
+        people.assign(owner, recipient.id, item.id, true)
+        people.assign(owner, recipient.id, item.id, true)
+        assertEquals(setOf(item.id), people.assigned(owner, recipient.id))
+        people.assign(owner, recipient.id, item.id, false)
+        assertEquals(emptySet<UUID>(), people.assigned(owner, recipient.id))
+        people.delete(owner, recipientRole, recipient.id)
+        people.delete(owner, contactRole, contact.id)
+        assertTrue(people.list(owner, recipientRole).isEmpty())
+        assertTrue(people.list(owner, contactRole).isEmpty())
+    }
+
     private fun tlsConnection(certFile: File): (URL) -> HttpsURLConnection {
         val certificate = certFile.inputStream().use { CertificateFactory.getInstance("X.509").generateCertificate(it) }
         val anchors = KeyStore.getInstance(KeyStore.getDefaultType()).apply {

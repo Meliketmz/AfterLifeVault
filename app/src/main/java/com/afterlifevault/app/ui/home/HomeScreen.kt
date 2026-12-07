@@ -76,7 +76,7 @@ fun HomeScreen(
 
     activityDaysUntilNextCheck: Int = 0,
     vaultItemCount: Int = 0,
-    trustedContactCount: Int = 0,
+    trustedContactCount: Int? = 0,
 
     // =========================================================
     // AKTİFLİK KONTROLÜ
@@ -641,7 +641,7 @@ fun HomeScreen(
 
                     StatCard(
                         value =
-                            trustedContactCount.toString(),
+                            trustedContactCount?.toString() ?: "—",
 
                         title =
                             "Vekil",

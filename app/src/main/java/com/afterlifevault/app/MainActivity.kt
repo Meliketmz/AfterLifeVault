@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                     serverAccountSelected && serverAccount != null && profile != null -> key(profile.email) {
-                        MainCoordinator(account = profile, remoteVaultAccount = serverAccount.takeIf {
+                        MainCoordinator(account = profile, remotePeopleAccount = serverAccount, remoteVaultAccount = serverAccount.takeIf {
                             BuildConfig.VAULT_RECOVERY_TEST_ENABLED
                         }, onSignOut = {
                             serverAccountSelected = false
