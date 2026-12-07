@@ -1,0 +1,102 @@
+package com.afterlifevault.app.data
+
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.net.SocketTimeoutException
+import java.net.URL
+import java.security.cert.Certificate
+import javax.net.ssl.HttpsURLConnection
+
+class BackendAccountClientTest {
+    private val origin = "https://auth.example.invalid"
+    private val email = "synthetic@example.invalid"
+    private val password = "synthetic-example-password"
+    private val proof = "x".repeat(43)
+
+    @Test
+    fun carriesProofAndPreservesLeadingZeroInCode() = runBlocking {
+        val responses = listOf(
+            FakeConnection(202, "{}"),
+            FakeConnection(200, JSONObject().put("registration_proof", proof).toString()),
+            FakeConnection(201, "{}"),
+        )
+        val paths = mutableListOf<String>()
+        val client = BackendAccountClient(origin, openConnection = {
+            paths += it.path
+            responses[paths.lastIndex]
+        })
+
+        client.requestCode(email)
+        val value = client.confirmCode(email, "012345")
+        client.register("Test User", email, password, value)
+
+        assertEquals(listOf("/api/auth/email-verification/request", "/api/auth/email-verification/confirm",
+            "/api/auth/register"), paths)
+        assertEquals("012345", responses[1].body().getString("code"))
+        assertEquals(email, responses[2].body().getString("email"))
+        assertEquals(proof, responses[2].body().getString("registration_proof"))
+        responses.forEach {
+            assertEquals("POST", it.requestMethod)
+            assertFalse(it.instanceFollowRedirects)
+            assertTrue(it.disconnected)
+        }
+    }
+
+    @Test
+    fun usesServerLifetimeForLocalSessionExpiration() = runBlocking {
+        val connection = FakeConnection(200, """
+            {"access_token":"test-token","token_type":"bearer","expires_in":900,"user":{"email":"$email"}}
+        """.trimIndent())
+        val client = BackendAccountClient(origin, openConnection = { connection }, nowMillis = { 1_000L })
+
+        val session = client.login(email, password)
+        assertEquals(email, session.email)
+        assertEquals(900_000L, session.remainingMillis(1_000L))
+        assertEquals(0L, session.remainingMillis(901_001L))
+    }
+
+    @Test
+    fun propagatesInvalidProofAndUnauthorizedStatuses() = runBlocking {
+        val cases = listOf(
+            403 to suspend { client(403).register("Test User", email, password, proof) },
+            401 to suspend { client(401).login(email, password) },
+            400 to suspend { client(400).confirmCode(email, "012345") },
+        )
+        for ((status, request) in cases) {
+            val failure = runCatching { request() }.exceptionOrNull() as AccountHttpException
+            assertEquals(status, failure.statusCode)
+        }
+    }
+
+    @Test
+    fun propagatesConnectionTimeout() = runBlocking {
+        val client = BackendAccountClient(origin, openConnection = { throw SocketTimeoutException() })
+        assertTrue(runCatching { client.requestCode(email) }.exceptionOrNull() is SocketTimeoutException)
+    }
+
+    private fun client(status: Int) =
+        BackendAccountClient(origin, openConnection = { FakeConnection(status, "{}") })
+
+    private class FakeConnection(private val status: Int, private val response: String) :
+        HttpsURLConnection(URL("https://auth.example.invalid")) {
+        private val output = ByteArrayOutputStream()
+        var disconnected = false
+            private set
+
+        fun body() = JSONObject(output.toString("UTF-8"))
+        override fun getOutputStream() = output
+        override fun getResponseCode() = status
+        override fun getInputStream() = response.byteInputStream()
+        override fun disconnect() { disconnected = true }
+        override fun connect() = Unit
+        override fun usingProxy() = false
+        override fun getCipherSuite() = "TEST"
+        override fun getLocalCertificates(): Array<Certificate>? = null
+        override fun getServerCertificates(): Array<Certificate> = emptyArray()
+    }
+}

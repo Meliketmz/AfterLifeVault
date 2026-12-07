@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.afterlifevault.app.BuildConfig
 import com.afterlifevault.app.R
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
@@ -29,7 +30,8 @@ enum class AuthRoute {
     Welcome,
     CreateProfile,
     Login,
-    InviteCode
+    InviteCode,
+    RemoteAccount
 }
 
 
@@ -116,7 +118,12 @@ fun AuthCoordinator(
 
                         onInviteClick = {
                             currentRoute = AuthRoute.InviteCode
-                        }
+                        },
+                        onRemoteAccountClick = if (BuildConfig.API_BASE_URL.isNotBlank()) {
+                            { currentRoute = AuthRoute.RemoteAccount }
+                        } else {
+                            null
+                        },
                     )
                 }
 
@@ -196,6 +203,10 @@ fun AuthCoordinator(
                             currentRoute = AuthRoute.Welcome
                         }
                     )
+                }
+
+                AuthRoute.RemoteAccount -> {
+                    RemoteAccountScreen(onBack = { currentRoute = AuthRoute.Welcome })
                 }
             }
         }

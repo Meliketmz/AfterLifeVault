@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +38,8 @@ import com.afterlifevault.app.ui.theme.VaultPrimary
 fun WelcomeSelectionScreen(
     modifier: Modifier = Modifier,
     onUseVaultClick: () -> Unit,
-    onInviteClick: () -> Unit
+    onInviteClick: () -> Unit,
+    onRemoteAccountClick: (() -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -114,6 +116,12 @@ fun WelcomeSelectionScreen(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            if (onRemoteAccountClick != null) {
+                TextButton(onClick = onRemoteAccountClick) {
+                    Text("Sunucu hesabı", color = VaultPrimary)
+                }
             }
         }
     }
