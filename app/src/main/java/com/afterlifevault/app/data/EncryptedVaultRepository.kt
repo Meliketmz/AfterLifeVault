@@ -3,6 +3,8 @@ package com.afterlifevault.app.data
 import com.afterlifevault.app.security.MAX_VAULT_TEXT_BYTES
 import com.afterlifevault.app.security.VaultEnvelope
 import com.afterlifevault.app.security.VaultTextCipher
+import com.afterlifevault.app.security.VaultFileCipher
+import com.afterlifevault.app.security.VaultFileMetadata
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.json.JSONException
@@ -13,8 +15,15 @@ import java.security.GeneralSecurityException
 import java.util.UUID
 import javax.crypto.SecretKey
 
-internal class VaultText(val id: UUID, val title: String, val text: String, val revision: String)
-internal class VaultTextSummary(val id: UUID, val title: String)
+internal class VaultText(
+    val id: UUID,
+    val title: String,
+    val text: String,
+    val revision: String,
+    val file: VaultFileMetadata? = null,
+    val envelope: VaultEnvelope? = null,
+)
+internal class VaultTextSummary(val id: UUID, val title: String, val isFile: Boolean = false)
 
 internal sealed interface VaultResult<out T> {
     data object Loading : VaultResult<Nothing>
@@ -43,7 +52,9 @@ internal class EncryptedVaultRepository(
 
     fun list(): Flow<VaultResult<List<VaultTextSummary>>> = operation { session ->
         val items = client.list(session).map { envelope ->
-            openJson(envelope) { VaultTextSummary(envelope.recordId, it.getString("title")) }
+            openJson(envelope) {
+                VaultTextSummary(envelope.recordId, it.getString("title"), it.optString("kind") == "file")
+            }
         }
         if (items.isEmpty()) VaultResult.Empty else VaultResult.Success(items)
     }
@@ -75,7 +86,13 @@ internal class EncryptedVaultRepository(
     }
 
     private fun open(envelope: VaultEnvelope): VaultText = openJson(envelope) {
-        VaultText(envelope.recordId, it.getString("title"), it.getString("text"), vaultRevision(envelope.encode()))
+        val revision = vaultRevision(envelope.encode())
+        if (it.optString("kind") == "file") {
+            VaultText(envelope.recordId, it.getString("title"), "", revision,
+                VaultFileCipher().parseManifest(it), envelope)
+        } else {
+            VaultText(envelope.recordId, it.getString("title"), it.getString("text"), revision, envelope = envelope)
+        }
     }
 
     private fun <T> openJson(envelope: VaultEnvelope, project: (JSONObject) -> T): T {

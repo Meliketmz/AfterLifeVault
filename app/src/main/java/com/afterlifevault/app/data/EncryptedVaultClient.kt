@@ -104,7 +104,7 @@ internal class EncryptedVaultClient(
 
     private fun parseItem(row: JSONObject, session: BackendSession, expectedId: UUID? = null): VaultEnvelope {
         require(row.getString("owner_user_id") == session.userId.toString())
-        require(row.getString("type") == "encrypted_text" && row.getString("status") == "active")
+        require(row.getString("type") in setOf("encrypted_text", "encrypted_file") && row.getString("status") == "active")
         return VaultEnvelope.decode(row.getString("content")).also {
             require(row.getString("id") == it.recordId.toString())
             require(expectedId == null || expectedId == it.recordId)

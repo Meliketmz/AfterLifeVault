@@ -71,7 +71,7 @@ internal fun RemotePeopleScreen(
     var selected by remember { mutableStateOf<ServerPerson?>(null) }
     var catalog by remember { mutableStateOf<List<AssignmentItem>?>(null) }
     var assigned by remember { mutableStateOf(emptySet<UUID>()) }
-    var expanded by remember { mutableStateOf<VaultCategory?>(null) }
+    var expanded by remember { mutableStateOf<String?>(null) }
 
     suspend fun <T> request(action: suspend (BackendSession) -> T): T {
         if (session == null || account.activeVaultSession() !== session) throw AccountHttpException(401)
@@ -183,20 +183,22 @@ internal fun RemotePeopleScreen(
                     }
                 }
                 recipient != null -> {
+                    val categories = VaultCategory.entries.map { it.id to it.title } +
+                        ("files" to "Dosya Emanetleri")
                     item {
                         Text(recipient.name, color = VaultOnBackground, style = MaterialTheme.typography.titleLarge)
                         Text("Atama, erişim veya anahtar teslimi sağlamaz.", color = VaultOnBackground)
                         TextButton(enabled = !busy, onClick = { run { loadAssignments(recipient) } }) { Text("Yenile") }
                     }
-                    VaultCategory.entries.forEach { category ->
-                        item(key = "category-${category.id}") {
+                    categories.forEach { (categoryId, categoryTitle) ->
+                        item(key = "category-$categoryId") {
                             TextButton(
                                 modifier = Modifier.fillMaxWidth(),
-                                onClick = { expanded = if (expanded == category) null else category },
-                            ) { Text("${if (expanded == category) "▾" else "▸"} ${category.title}", color = VaultPrimary) }
+                                onClick = { expanded = if (expanded == categoryId) null else categoryId },
+                            ) { Text("${if (expanded == categoryId) "▾" else "▸"} $categoryTitle", color = VaultPrimary) }
                         }
-                        if (expanded == category) {
-                            val entries = catalog.orEmpty().filter { it.category == category.id }
+                        if (expanded == categoryId) {
+                            val entries = catalog.orEmpty().filter { it.category == categoryId }
                             if (entries.isEmpty() && catalog != null) item { Text("Atanabilir kayıt yok.", color = VaultOnBackground) }
                             items(entries, key = { it.id }) { entry ->
                                 val isAssigned = entry.id in assigned

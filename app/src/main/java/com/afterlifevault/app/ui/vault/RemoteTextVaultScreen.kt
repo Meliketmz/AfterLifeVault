@@ -1,11 +1,15 @@
 package com.afterlifevault.app.ui.vault
 
+import android.content.Intent
 import android.content.ContextWrapper
+import android.net.Uri
 import android.os.Build
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +54,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.afterlifevault.app.BuildConfig
 import com.afterlifevault.app.data.EncryptedVaultClient
 import com.afterlifevault.app.data.BackendAccountClient
+import com.afterlifevault.app.data.AccountHttpException
 import com.afterlifevault.app.data.RecipientReleaseClient
+import com.afterlifevault.app.data.VaultFileClient
 import android.os.SystemClock
 import com.afterlifevault.app.data.EncryptedVaultRepository
 import com.afterlifevault.app.data.RecoveryCodeRejected
@@ -65,6 +71,7 @@ import com.afterlifevault.app.data.VaultTextSummary
 import com.afterlifevault.app.data.VaultUnlockState
 import com.afterlifevault.app.security.AndroidVaultKeyCache
 import com.afterlifevault.app.security.MAX_VAULT_TEXT_BYTES
+import com.afterlifevault.app.ui.documents.tryPersistDocumentReadPermission
 import com.afterlifevault.app.security.VaultRecoverySetup
 import com.afterlifevault.app.ui.components.AppBackground
 import com.afterlifevault.app.ui.components.VaultEmptyState
@@ -77,6 +84,7 @@ import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.launch
 import org.json.JSONException
 import java.io.IOException
+import java.io.FileOutputStream
 import java.net.SocketTimeoutException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
@@ -99,6 +107,7 @@ internal fun RemoteTextVaultScreen(
     val releaseClient = remember {
         RecipientReleaseClient(BackendAccountClient(BuildConfig.API_BASE_URL), client, SystemClock::elapsedRealtime)
     }
+    val fileClient = remember { VaultFileClient(BackendAccountClient(BuildConfig.API_BASE_URL), client) }
     val recovery = remember(account, context) {
         VaultRecoveryManager(client, AndroidVaultKeyCache(context), account::activeVaultSession)
     }
@@ -118,6 +127,52 @@ internal fun RemoteTextVaultScreen(
     var edit by remember { mutableStateOf<TextEdit?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var openEditorAfterUnlock by remember { mutableStateOf(startCreating) }
+    var fileDraft by remember { mutableStateOf<VaultFileSelection?>(null) }
+    var replacingFile by remember { mutableStateOf<VaultText?>(null) }
+    var fileTitle by remember { mutableStateOf("") }
+    var fileSelectionError by remember { mutableStateOf<String?>(null) }
+    var filePickerOpen by remember { mutableStateOf(false) }
+
+    val filePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        filePickerOpen = false
+        if (uri == null) {
+            replacingFile = null
+        } else {
+            val result = validateVaultFileSelection(context.contentResolver, uri)
+            val selection = result.selection
+            if (selection == null) {
+                fileSelectionError = result.error
+                replacingFile = null
+            } else {
+                fileDraft = selection
+                fileTitle = replacingFile?.title ?: selection.fileName.substringBeforeLast('.', selection.fileName)
+                fileSelectionError = null
+            }
+        }
+    }
+
+    fun clearFileDraft() {
+        val selected = fileDraft
+        if (selected?.persistedPermission == true) {
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(
+                    selected.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
+        fileDraft = null
+        replacingFile = null
+        fileTitle = ""
+    }
+
+    fun launchFilePicker(target: VaultText? = null) {
+        replacingFile = target
+        fileSelectionError = null
+        filePickerOpen = true
+        filePickerLauncher.launch(arrayOf(
+            "application/pdf", "image/jpeg", "image/png", "image/webp", "video/mp4",
+        ))
+    }
 
     fun forgetSensitiveState() {
         unlock = null
@@ -130,6 +185,7 @@ internal fun RemoteTextVaultScreen(
         edit = null
         confirmDelete = false
         failure = null
+        clearFileDraft()
     }
 
     DisposableEffect(activity, hostView) {
@@ -150,7 +206,7 @@ internal fun RemoteTextVaultScreen(
                     epoch++
                     task?.cancel()
                     busy = false
-                    forgetSensitiveState()
+                    if (!filePickerOpen) forgetSensitiveState()
                 }
                 Lifecycle.Event.ON_START -> active = true
                 else -> Unit
@@ -186,6 +242,17 @@ internal fun RemoteTextVaultScreen(
                     404, 503 -> "Sunucunun kurtarma API’si veya şeması henüz hazır değil."
                     409 -> "Başka bir kurulum tamamlanmış. Kasayı yeniden açıp mevcut kurtarma anahtarını kullan."
                     else -> "Sunucu işlemi tamamlayamadı."
+                }
+            } catch (error: AccountHttpException) {
+                if (error.statusCode == 401) account.invalidateVaultSession(openedSession)
+                failure = when (error.statusCode) {
+                    403 -> "Şifreli dosya işlemi bu sunucuda kapalı."
+                    404 -> "Dosya emaneti bulunamadı."
+                    409 -> "Güncellemeden önce alıcı atamalarını kaldır veya emanet sürümünü yenile."
+                    412 -> "Dosya emaneti değişti. Listeyi yenileyip yeniden dene."
+                    413 -> "Dosya boyutu desteklenen sınırı aşıyor."
+                    422 -> "Dosya veya şifreli parça doğrulanamadı."
+                    else -> "Dosya işlemi tamamlanamadı."
                 }
             } catch (_: RecoveryCodeRejected) {
                 code = ""
@@ -264,6 +331,7 @@ internal fun RemoteTextVaultScreen(
             Text("Şifreli metin kasası", color = VaultOnBackground, style = MaterialTheme.typography.headlineSmall)
             if (busy) CircularProgressIndicator()
             failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            fileSelectionError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             val draft = setup
             val repo = repository
@@ -348,9 +416,68 @@ internal fun RemoteTextVaultScreen(
                         },
                     ) { Text("Şifrele ve kaydet") }
                 }
+                repo != null && fileDraft != null -> {
+                    val selection = requireNotNull(fileDraft)
+                    val unlocked = unlock as? VaultUnlockState.Unlocked
+                    Text(if (replacingFile == null) "Yeni dosya emaneti" else "Dosya emanetini güncelle",
+                        color = VaultPrimary, style = MaterialTheme.typography.titleLarge)
+                    Text("${selection.fileName} · ${selection.mimeType} · ${formatVaultFileSize(selection.sizeBytes)}",
+                        color = VaultOnBackground)
+                    OutlinedTextField(
+                        fileTitle, { fileTitle = it.take(255) }, Modifier.fillMaxWidth().testTag("vault-file-title"),
+                        enabled = !busy, label = { Text("Emanet Başlığı") }, singleLine = true,
+                    )
+                    Button(
+                        enabled = !busy && fileTitle.isNotBlank() && openedSession != null && unlocked != null,
+                        onClick = {
+                            val session = openedSession ?: return@Button
+                            val keyState = unlocked ?: return@Button
+                            runTask {
+                                val existing = replacingFile
+                                val openInput = {
+                                    context.contentResolver.openInputStream(selection.uri)
+                                        ?: throw IOException("Seçilen dosya açılamadı.")
+                                }
+                                val saved = if (existing == null) {
+                                    fileClient.create(session, keyState.ownerId, keyState.key, fileTitle,
+                                        selection.fileName, selection.mimeType, selection.sizeBytes, openInput)
+                                } else {
+                                    fileClient.update(session, keyState.ownerId, keyState.key, existing, fileTitle,
+                                        selection.fileName, selection.mimeType, selection.sizeBytes, openInput)
+                                }
+                                detail = saved
+                                clearFileDraft()
+                                loadItems(repo)
+                            }
+                        },
+                    ) { Text("Cihazda şifrele ve kaydet") }
+                    TextButton(enabled = !busy, onClick = { clearFileDraft() }) { Text("Vazgeç") }
+                }
                 repo != null && selected != null -> {
                     Text(selected.title, color = VaultPrimary, style = MaterialTheme.typography.titleLarge)
-                    Text(selected.text, color = VaultOnBackground)
+                    val file = selected.file
+                    if (file == null) {
+                        Text(selected.text, color = VaultOnBackground)
+                    } else {
+                        Text("${file.fileName} · ${file.mimeType} · ${formatVaultFileSize(file.sizeBytes)}",
+                            color = VaultOnBackground)
+                        TextButton(enabled = !busy, onClick = {
+                            val session = openedSession ?: return@TextButton
+                            val unlocked = unlock as? VaultUnlockState.Unlocked ?: return@TextButton
+                            runTask {
+                                val temporary = VaultFileOpener.createTemporaryPlaintext(context, file)
+                                try {
+                                    FileOutputStream(temporary).use { output ->
+                                        fileClient.downloadOwner(session, unlocked.ownerId, unlocked.key, selected, output)
+                                    }
+                                    VaultFileOpener.openAndScheduleCleanup(context, temporary, file)?.let { failure = it }
+                                } catch (error: Throwable) {
+                                    temporary.delete()
+                                    throw error
+                                }
+                            }
+                        }) { Text("Dosyayı güvenli biçimde aç") }
+                    }
                     val unlocked = unlock as? VaultUnlockState.Unlocked
                     if (openedSession != null && unlocked != null) {
                         OwnerReleasePanel(releaseClient, selected.id, openedSession, unlocked.key) {
@@ -358,14 +485,23 @@ internal fun RemoteTextVaultScreen(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(enabled = !busy, onClick = {
-                            edit = TextEdit(selected.id, selected.title, selected.text, selected.revision)
-                        }) { Text("Düzenle") }
+                        if (file == null) {
+                            TextButton(enabled = !busy, onClick = {
+                                edit = TextEdit(selected.id, selected.title, selected.text, selected.revision)
+                            }) { Text("Düzenle") }
+                        } else {
+                            TextButton(enabled = !busy, onClick = {
+                                launchFilePicker(selected)
+                            }) { Text("Dosyayı güncelle") }
+                        }
                         TextButton(enabled = !busy, onClick = { confirmDelete = true }) { Text("Sil") }
                     }
                 }
                 repo != null -> {
                     Button(enabled = !busy, onClick = { edit = TextEdit.new() }) { Text("Yeni metin emaneti") }
+                    TextButton(enabled = !busy, onClick = {
+                        launchFilePicker()
+                    }) { Text("Yeni dosya emaneti") }
                     TextButton(enabled = !busy, onClick = { runTask { loadItems(repo) } }) { Text("Yenile") }
                     val inventory = items
                     if (inventory?.isEmpty() == true) {
@@ -385,7 +521,7 @@ internal fun RemoteTextVaultScreen(
                                     }
                                 }
                             },
-                        ) { Text(item.title, color = VaultPrimary) }
+                        ) { Text(if (item.isFile) "Dosya · ${item.title}" else item.title, color = VaultPrimary) }
                     }
                 }
                 !busy -> TextButton(onClick = { runTask { open(recovery.inspect()) } }) { Text("Yeniden dene") }
@@ -486,3 +622,10 @@ private fun VaultFailure.message() = when (this) {
     VaultFailure.CRYPTO -> "Emanet doğrulanamadı veya şifresi açılamadı."
     VaultFailure.SERVER -> "Sunucu işlemi tamamlayamadı."
 }
+
+private fun formatVaultFileSize(sizeBytes: Long): String =
+    if (sizeBytes >= 1024L * 1024L) {
+        "%.1f MiB".format(sizeBytes / (1024.0 * 1024.0))
+    } else {
+        "%.0f KiB".format(sizeBytes / 1024.0)
+    }

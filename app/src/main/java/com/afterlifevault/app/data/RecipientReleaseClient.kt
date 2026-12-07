@@ -2,6 +2,8 @@ package com.afterlifevault.app.data
 
 import com.afterlifevault.app.security.RecipientReleaseCipher
 import com.afterlifevault.app.security.ReleaseBinding
+import com.afterlifevault.app.security.VaultFileCipher
+import com.afterlifevault.app.security.VaultFileMetadata
 import com.afterlifevault.app.security.VaultTextCipher
 import com.afterlifevault.app.security.releaseDecode
 import com.afterlifevault.app.security.releaseEncode
@@ -11,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.security.GeneralSecurityException
 import java.security.PrivateKey
 import java.util.UUID
 import javax.crypto.SecretKey
@@ -18,6 +22,9 @@ import javax.crypto.SecretKey
 internal class ReleaseChallenge(val id: UUID, val encryptedProof: ByteArray)
 internal class RecipientGrant(val token: String, val deadlineMillis: Long)
 internal class RecipientAuthorization(val fingerprint: String, val grant: RecipientGrant?)
+internal sealed interface OpenedRecipientItem
+internal data class OpenedRecipientText(val title: String, val text: String) : OpenedRecipientItem
+internal data class OpenedRecipientFile(val metadata: VaultFileMetadata, val temporaryFile: File) : OpenedRecipientItem
 internal data class AssignedReleaseKey(
     val id: UUID,
     val name: String,
@@ -65,9 +72,15 @@ internal class RecipientReleaseClient(
         return List(rows.length()) { rows.getJSONObject(it).uuid("item_id") }
     }
 
-    suspend fun open(grant: RecipientGrant, item: UUID, key: PrivateKey, fingerprint: String): Pair<String, String> {
+    suspend fun open(
+        grant: RecipientGrant,
+        item: UUID,
+        key: PrivateKey,
+        fingerprint: String,
+        cacheDirectory: File? = null,
+    ): OpenedRecipientItem {
         val row = json("GET", "$PATH/items/$item", authorization = auth(grant))
-        return withContext(Dispatchers.Default) {
+        return withContext(Dispatchers.IO) {
             require(row.uuid("item_id") == item && row.getString("version") == "alv1")
             val ownerId = row.uuid("owner_id")
             val binding = ReleaseBinding(ownerId, row.uuid("recipient_id"), item, row.getString("revision"), fingerprint)
@@ -77,7 +90,44 @@ internal class RecipientReleaseClient(
                     releaseDecode(row.getString("ciphertext")), dataKey)
                 try {
                     val decoded = JSONObject(plain.toString(Charsets.UTF_8))
-                    decoded.getString("title") to decoded.getString("text")
+                    if (decoded.optString("kind") != "file") {
+                        OpenedRecipientText(decoded.getString("title"), decoded.getString("text"))
+                    } else {
+                        val metadata = VaultFileCipher().parseManifest(decoded)
+                        val directory = File(requireNotNull(cacheDirectory), "vault-files").apply { mkdirs() }
+                        directory.listFiles().orEmpty()
+                            .filter { System.currentTimeMillis() - it.lastModified() > 10 * 60 * 1000L }
+                            .forEach(File::delete)
+                        val temporary = File.createTempFile("recipient-opened-", ".tmp", directory)
+                            .apply { setReadable(false, false); setReadable(true, true) }
+                        try {
+                            temporary.outputStream().buffered().use { output ->
+                                val cipher = VaultFileCipher()
+                                for (index in 0 until metadata.chunkCount) {
+                                    val encrypted = api.rawRequest("GET", "$PATH/items/$item/chunks/$index", setOf(200),
+                                        authorization = auth(grant))
+                                    val decrypted = try {
+                                        cipher.decryptChunk(ownerId, item, row.getString("revision"), metadata,
+                                            index, encrypted, dataKey)
+                                    } finally {
+                                        encrypted.fill(0)
+                                    }
+                                    try {
+                                        output.write(decrypted)
+                                    } finally {
+                                        decrypted.fill(0)
+                                    }
+                                }
+                            }
+                            if (temporary.length() != metadata.sizeBytes) {
+                                throw GeneralSecurityException("File size does not match encrypted manifest.")
+                            }
+                            OpenedRecipientFile(metadata, temporary)
+                        } catch (failure: Throwable) {
+                            temporary.delete()
+                            throw failure
+                        }
+                    }
                 } finally {
                     plain.fill(0)
                 }

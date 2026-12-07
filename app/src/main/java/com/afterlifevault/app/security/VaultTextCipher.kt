@@ -55,14 +55,21 @@ internal class VaultTextCipher(private val random: SecureRandom = SecureRandom()
     fun encrypt(ownerId: UUID, recordId: UUID, plaintext: ByteArray, wrappingKey: SecretKey): VaultEnvelope {
         require(plaintext.size in 1..MAX_VAULT_TEXT_BYTES)
         val dataKey = ByteArray(32).also(random::nextBytes)
-        val nonce = ByteArray(12).also(random::nextBytes)
         return try {
-            val cipher = contentCipher(Cipher.ENCRYPT_MODE, dataKey, nonce, ownerId, recordId)
-            val wrapped = keyCipher(Cipher.WRAP_MODE, wrappingKey).wrap(SecretKeySpec(dataKey, "AES"))
-            VaultEnvelope.create(recordId, nonce, cipher.doFinal(plaintext), wrapped)
+            encryptWithDataKey(ownerId, recordId, plaintext, wrappingKey, dataKey)
         } finally {
             dataKey.fill(0)
         }
+    }
+
+    fun encryptWithDataKey(
+        ownerId: UUID, recordId: UUID, plaintext: ByteArray, wrappingKey: SecretKey, dataKey: ByteArray,
+    ): VaultEnvelope {
+        require(plaintext.size in 1..MAX_VAULT_TEXT_BYTES && dataKey.size == 32)
+        val nonce = ByteArray(12).also(random::nextBytes)
+        val cipher = contentCipher(Cipher.ENCRYPT_MODE, dataKey, nonce, ownerId, recordId)
+        val wrapped = keyCipher(Cipher.WRAP_MODE, wrappingKey).wrap(SecretKeySpec(dataKey, "AES"))
+        return VaultEnvelope.create(recordId, nonce, cipher.doFinal(plaintext), wrapped)
     }
 
     fun decrypt(ownerId: UUID, envelope: VaultEnvelope, wrappingKey: SecretKey): ByteArray {

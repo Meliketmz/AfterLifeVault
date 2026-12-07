@@ -40,6 +40,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.afterlifevault.app.data.AccountHttpException
+import com.afterlifevault.app.data.OpenedRecipientFile
+import com.afterlifevault.app.data.OpenedRecipientItem
+import com.afterlifevault.app.data.OpenedRecipientText
 import com.afterlifevault.app.data.RecipientGrant
 import com.afterlifevault.app.data.RecipientReleaseClient
 import com.afterlifevault.app.data.ReleaseChallenge
@@ -48,6 +51,7 @@ import com.afterlifevault.app.security.RecipientDeviceKeys
 import com.afterlifevault.app.security.releaseFingerprint
 import com.afterlifevault.app.ui.theme.VaultOnBackground
 import com.afterlifevault.app.ui.theme.VaultPrimary
+import com.afterlifevault.app.ui.vault.VaultFileOpener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -55,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import java.io.IOException
+import java.io.File
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 import java.util.UUID
@@ -71,13 +76,16 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
     var code by remember { mutableStateOf("") }
     var grant by remember { mutableStateOf<RecipientGrant?>(null) }
     var list by remember { mutableStateOf<List<UUID>?>(null) }
-    var detail by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var detail by remember { mutableStateOf<OpenedRecipientItem?>(null) }
+    var openedTempFile by remember { mutableStateOf<File?>(null) }
     var fingerprint by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var task by remember { mutableStateOf<Job?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     fun clearContent() {
+        openedTempFile?.delete()
+        openedTempFile = null
         grant = null
         list = null
         detail = null
@@ -100,7 +108,21 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_STOP) {
                 task?.cancel()
-                clearContent()
+                val file = openedTempFile
+                if (file == null) {
+                    clearContent()
+                } else {
+                    grant = null
+                    list = null
+                    detail = null
+                    device = null
+                    challenge = null
+                    code = ""
+                }
+            } else if (event == Lifecycle.Event.ON_START) {
+                openedTempFile?.delete()
+                openedTempFile = null
+                if (detail is OpenedRecipientFile) detail = null
             }
         }
         lifecycle.addObserver(observer)
@@ -119,6 +141,15 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
             task?.cancel()
             clearContent()
             error = "Alıcı oturumunun süresi doldu. Yeni kod iste."
+        }
+    }
+    LaunchedEffect(openedTempFile) {
+        val file = openedTempFile ?: return@LaunchedEffect
+        delay(10 * 60 * 1000L)
+        if (openedTempFile == file) {
+            file.delete()
+            openedTempFile = null
+            detail = null
         }
     }
 
@@ -156,7 +187,14 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
         }
     }
 
-    val back = { if (detail != null) detail = null else onBack() }
+    val back = {
+        val opened = detail
+        if (opened is OpenedRecipientFile) {
+            opened.temporaryFile.delete()
+            openedTempFile = null
+        }
+        if (opened != null) detail = null else onBack()
+    }
     BackHandler(onBack = back)
     CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
         Column(
@@ -169,10 +207,20 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
             val opened = detail
             val active = grant
             val pending = challenge
-            if (opened != null) {
-                Text(opened.first, color = VaultPrimary)
-                Text(opened.second, color = VaultOnBackground)
+            if (opened is OpenedRecipientText) {
+                Text(opened.title, color = VaultPrimary)
+                Text(opened.text, color = VaultOnBackground)
                 Text("Daha önce görülmüş içerik geri alınamaz.", color = VaultOnBackground)
+            } else if (opened is OpenedRecipientFile) {
+                Text(opened.metadata.title, color = VaultPrimary)
+                Text("${opened.metadata.fileName} · ${opened.metadata.mimeType} · " +
+                    formatReleaseFileSize(opened.metadata.sizeBytes), color = VaultOnBackground)
+                TextButton(enabled = !busy, onClick = {
+                    VaultFileOpener.openAndScheduleCleanup(context, opened.temporaryFile, opened.metadata)
+                        ?.let { error = it }
+                }) { Text("Dosyayı güvenli biçimde aç") }
+                Text("Açılmış geçici dosya en geç 10 dakika içinde silinir.", color = VaultOnBackground)
+                TextButton(enabled = !busy, onClick = back) { Text("Dosyayı kapat") }
             } else if (active != null) {
                 val inventory = list
                 if (inventory?.isEmpty() == true) Text("Açılabilir emanet yok.", color = VaultOnBackground)
@@ -180,8 +228,12 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
                     TextButton(enabled = !busy, onClick = {
                         val key = device ?: return@TextButton
                         run {
-                            val result = client.open(active, item, key.private, releaseFingerprint(key.public))
-                            if (grant === active) detail = result
+                            val result = client.open(active, item, key.private, releaseFingerprint(key.public), context.cacheDir)
+                            if (grant === active) {
+                                detail = result
+                                if (result is OpenedRecipientFile) openedTempFile = result.temporaryFile
+                                else openedTempFile = null
+                            } else if (result is OpenedRecipientFile) result.temporaryFile.delete()
                         }
                     }) { Text("Emanet " + item.toString().take(8)) }
                 }
@@ -233,3 +285,10 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
         }
     }
 }
+
+private fun formatReleaseFileSize(sizeBytes: Long): String =
+    if (sizeBytes >= 1024L * 1024L) {
+        "%.1f MiB".format(sizeBytes / (1024.0 * 1024.0))
+    } else {
+        "%.0f KiB".format(sizeBytes / 1024.0)
+    }

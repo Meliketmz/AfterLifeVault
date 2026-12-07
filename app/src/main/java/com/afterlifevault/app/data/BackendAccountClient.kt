@@ -1,5 +1,6 @@
 package com.afterlifevault.app.data
 
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONException
@@ -116,19 +117,22 @@ internal class BackendAccountClient(
 
     internal suspend fun peopleRequest(
         session: BackendSession, method: String, path: String, statuses: Set<Int>, body: JSONObject? = null,
+        ifMatch: String? = null,
     ): Pair<Int, String> {
         if (!session.isActiveFor(origin, nowMillis())) throw AccountHttpException(401)
-        return scopedRequest(method, path, statuses, body, "Bearer ${session.token}")
+        return scopedRequest(method, path, statuses, body, "Bearer ${session.token}", ifMatch)
     }
 
     internal suspend fun scopedRequest(
         method: String, path: String, statuses: Set<Int>, body: JSONObject? = null, authorization: String? = null,
+        ifMatch: String? = null,
     ): Pair<Int, String> = withContext(Dispatchers.IO) {
         val connection = connect(path)
         try {
             connection.requestMethod = method
             connection.useCaches = false
             if (authorization != null) connection.setRequestProperty("Authorization", authorization)
+            if (ifMatch != null) connection.setRequestProperty("If-Match", ifMatch)
             if (body != null) {
                 val bytes = body.toString().toByteArray(Charsets.UTF_8)
                 connection.doOutput = true
@@ -150,6 +154,50 @@ internal class BackendAccountClient(
                 text.toString()
             }
             status to result
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    internal suspend fun rawRequest(
+        method: String,
+        path: String,
+        statuses: Set<Int>,
+        authorization: String,
+        body: ByteArray? = null,
+        session: BackendSession? = null,
+        ifMatch: String? = null,
+    ): ByteArray = withContext(Dispatchers.IO) {
+        if (session != null && !session.isActiveFor(origin, nowMillis())) throw AccountHttpException(401)
+        val connection = connect(path)
+        try {
+            connection.requestMethod = method
+            connection.useCaches = false
+            connection.setRequestProperty("Authorization", authorization)
+            connection.setRequestProperty("Accept", "application/octet-stream")
+            if (ifMatch != null) connection.setRequestProperty("If-Match", ifMatch)
+            if (body != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/octet-stream")
+                connection.setFixedLengthStreamingMode(body.size)
+                connection.outputStream.use { it.write(body) }
+            }
+            val status = connection.responseCode
+            if (status !in statuses) throw AccountHttpException(status)
+            if (status == 204) return@withContext ByteArray(0)
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8_192)
+            connection.inputStream.use { input ->
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count == -1) break
+                    total += count
+                    require(total <= MAX_RAW_RESPONSE_BYTES)
+                    output.write(buffer, 0, count)
+                }
+            }
+            output.toByteArray()
         } finally {
             connection.disconnect()
         }
@@ -185,6 +233,7 @@ internal class BackendAccountClient(
     private companion object {
         const val AUTH = "/api/auth"
         val PROOF_PATTERN = Regex("^[A-Za-z0-9_-]{43}$")
+        const val MAX_RAW_RESPONSE_BYTES = 262_172
     }
 }
 

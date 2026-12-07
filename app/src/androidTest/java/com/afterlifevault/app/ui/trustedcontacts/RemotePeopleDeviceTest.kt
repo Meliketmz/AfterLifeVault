@@ -24,8 +24,10 @@ import com.afterlifevault.app.data.BackendAccountClient
 import com.afterlifevault.app.data.BackendSession
 import com.afterlifevault.app.data.EncryptedVaultClient
 import com.afterlifevault.app.data.EncryptedVaultRepository
+import com.afterlifevault.app.data.OpenedRecipientFile
 import com.afterlifevault.app.data.PeopleClient
 import com.afterlifevault.app.data.RecipientReleaseClient
+import com.afterlifevault.app.data.VaultFileClient
 import com.afterlifevault.app.data.VaultRecoveryManager
 import com.afterlifevault.app.data.AccountHttpException
 import com.afterlifevault.app.data.VaultResult
@@ -97,6 +99,12 @@ class RemotePeopleDeviceTest {
         val unassigned = UUID.randomUUID()
         val title = "Sentetik açılım başlığı"
         val text = "Sentetik açılım metni"
+        val fileSamples = listOf(
+            Triple("sample.pdf", "application/pdf", "%PDF-1.7 synthetic document".toByteArray()),
+            Triple("sample.jpg", "image/jpeg", byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 0x00)),
+            Triple("sample.mp4", "video/mp4", byteArrayOf(0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70,
+                0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0)),
+        )
         val previousSocketFactory = HttpsURLConnection.getDefaultSSLSocketFactory()
         val certificate = CertificateFactory.getInstance("X.509").generateCertificate(
             ByteArrayInputStream(Base64.getDecoder().decode(requireNotNull(args.getString("releaseCertificate")))),
@@ -122,15 +130,27 @@ class RemotePeopleDeviceTest {
             val owner = runBlocking {
                 api.login(requireNotNull(args.getString("peopleEmail")), requireNotNull(args.getString("peoplePassword")))
             }
-            runBlocking {
-                val vault = EncryptedVaultClient(BuildConfig.API_BASE_URL)
+            val vault = EncryptedVaultClient(BuildConfig.API_BASE_URL)
+            val fileIds = runBlocking {
                 val recovery = VaultRecoveryManager(vault, AndroidVaultKeyCache(context), { owner })
                 val setup = recovery.startSetup()
                 val state = recovery.finishSetup(setup, setup.code)
                 val repo = EncryptedVaultRepository(vault, requireNotNull(owner.userId), { owner }, state.key)
                 check(repo.create(item, title, text).last() is VaultResult.Success)
                 check(repo.create(unassigned, "Atanmamış test", "Sentetik metin").last() is VaultResult.Success)
-                PeopleClient(api).assign(owner, person, item, true)
+                val people = PeopleClient(api)
+                people.assign(owner, person, item, true)
+                val files = VaultFileClient(api, vault)
+                fileSamples.map { (name, mimeType, bytes) ->
+                    val stored = files.create(owner, requireNotNull(owner.userId), state.key,
+                        "Sentetik ${mimeType.substringBefore('/')}", name, mimeType, bytes.size.toLong()) {
+                        ByteArrayInputStream(bytes)
+                    }
+                    people.assign(owner, person, stored.id, true)
+                    val assigned = release.ownerKeys(owner, stored.id).single { it.id == person }
+                    release.prepare(owner, stored.id, assigned, fingerprint, state.key)
+                    stored.id
+                }
             }
             store.save(owner)
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -173,12 +193,23 @@ class RemotePeopleDeviceTest {
                 val recipient = RecipientDeviceKeys.loadOrCreate(api.origin, invite)
                 val prior = release.challenge(invite, recipient.public)
                 val auth = requireNotNull(release.authorize(prior, lastCode(), recipient.private).grant)
-                check(release.list(auth) == listOf(item))
+                check(release.list(auth).toSet() == (listOf(item) + fileIds).toSet())
+                for ((index, fileId) in fileIds.withIndex()) {
+                    val opened = release.open(auth, fileId, recipient.private, fingerprint, context.cacheDir)
+                    check(opened is OpenedRecipientFile)
+                    check(opened.metadata.fileName == fileSamples[index].first)
+                    check(opened.temporaryFile.readBytes().contentEquals(fileSamples[index].third))
+                    opened.temporaryFile.delete()
+                }
                 val missing = runCatching { release.open(auth, unassigned, recipient.private, fingerprint) }
                 check((missing.exceptionOrNull() as? AccountHttpException)?.statusCode == 404)
                 val replacement = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
                 val refused = runCatching { release.challenge(invite, replacement.public) }
                 check((refused.exceptionOrNull() as? AccountHttpException)?.statusCode == 409)
+                val wrongKey = runCatching {
+                    release.open(auth, fileIds.first(), replacement.private, fingerprint, context.cacheDir)
+                }
+                check(wrongKey.exceptionOrNull() is java.security.GeneralSecurityException)
                 ActivityControlClient(api).markActive(owner)
                 val revoked = runCatching { release.list(auth) }
                 check((revoked.exceptionOrNull() as? AccountHttpException)?.statusCode == 403)
