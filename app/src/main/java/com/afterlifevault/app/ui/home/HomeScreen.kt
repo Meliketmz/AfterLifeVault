@@ -601,7 +601,7 @@ fun HomeScreen(
                     )
                 } else {
                     Text(
-                        "Bu oturumdaki emanet ve vekil taslakları yalnızca uygulama açıkken tutulur.",
+                        "Sunucuya emanet kaydetme kapalı. Anahtar kurtarma hazır olana kadar taslaklar yalnızca bu oturumda tutulur.",
                         color = Color.White.copy(alpha = 0.82f),
                         fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 8.dp),

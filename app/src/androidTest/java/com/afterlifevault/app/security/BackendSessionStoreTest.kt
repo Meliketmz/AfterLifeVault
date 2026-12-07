@@ -22,7 +22,9 @@ class BackendSessionStoreTest {
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val origin = normalizeBackendOrigin("https://auth.example.invalid")
     private val token = "synthetic-jwt-keystore-test"
-    private val session = BackendSession(token, "demo@example.invalid", 901_000L, origin, name = "Test User")
+    private val session = BackendSession(
+        token, "demo@example.invalid", 901_000L, origin, name = "Test User", userId = UUID.randomUUID(),
+    )
 
     @Test
     fun encryptsAndClearsSessionUsingRealAndroidKeystore() {
@@ -39,6 +41,7 @@ class BackendSessionStoreTest {
             assertEquals(901_000L, restored?.expiresAtMillis)
             assertEquals(origin, restored?.origin)
             assertEquals(session.name, restored?.name)
+            assertEquals(session.userId, restored?.userId)
 
             store.clear()
             assertNull(store.read())

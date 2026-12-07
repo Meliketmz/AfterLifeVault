@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
 import com.afterlifevault.app.data.BackendSession
+import com.afterlifevault.app.data.parseBackendUserId
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
@@ -47,6 +48,7 @@ internal class BackendSessionStore(
         return BackendSession(
             json.getString("token"), json.getString("email"), json.getLong("expiresAt"), origin,
             json.optString("name").takeUnless { json.isNull("name") || it.isBlank() },
+            parseBackendUserId(json),
         )
     }
 
@@ -61,6 +63,7 @@ internal class BackendSessionStore(
             .put("expiresAt", session.expiresAtMillis)
             .put("origin", session.origin.toASCIIString())
             .put("name", session.name)
+            .put("id", session.userId?.toString())
         require(cipher.iv.size == IV_SIZE)
         val encrypted = cipher.iv + cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
         val stream = file.startWrite()

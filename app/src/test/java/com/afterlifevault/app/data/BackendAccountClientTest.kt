@@ -50,12 +50,14 @@ class BackendAccountClientTest {
 
     @Test
     fun usesServerLifetimeForLocalSessionExpiration() = runBlocking {
+        val userId = java.util.UUID.randomUUID()
         val connection = FakeConnection(200, """
-            {"access_token":"test-token","token_type":"bearer","expires_in":900,"user":{"email":"$email","name":"Test User"}}
+            {"access_token":"test-token","token_type":"bearer","expires_in":900,"user":{"id":"$userId","email":"$email","name":"Test User"}}
         """.trimIndent())
         val client = BackendAccountClient(origin, openConnection = { connection }, nowMillis = { 1_000L })
 
         val session = client.login(email, password)
+        assertEquals(userId, session.userId)
         assertEquals(email, session.email)
         assertEquals("Test User", session.name)
         assertEquals(client.origin, session.origin)

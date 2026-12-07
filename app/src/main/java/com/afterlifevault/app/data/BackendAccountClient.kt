@@ -7,6 +7,7 @@ import org.json.JSONObject
 import java.net.URI
 import java.net.URL
 import java.util.Locale
+import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
 
 internal class AccountHttpException(val statusCode: Int) : Exception()
@@ -17,6 +18,7 @@ internal class BackendSession(
     val expiresAtMillis: Long,
     val origin: URI,
     val name: String? = null,
+    val userId: UUID? = null,
 ) {
     fun remainingMillis(now: Long = System.currentTimeMillis()): Long =
         if (expiresAtMillis <= now) 0 else expiresAtMillis - now
@@ -85,6 +87,7 @@ internal class BackendAccountClient(
             token, emailAddress,
             startedAt + expiresIn * 1_000L, origin,
             user.optString("name").takeUnless { user.isNull("name") || it.isBlank() },
+            parseBackendUserId(user),
         )
     }
 
@@ -133,3 +136,7 @@ internal class BackendAccountClient(
         val PROOF_PATTERN = Regex("^[A-Za-z0-9_-]{43}$")
     }
 }
+
+internal fun parseBackendUserId(user: JSONObject): UUID? =
+    runCatching { UUID.fromString(user.optString("id")) }
+        .getOrNull()?.takeIf { it.toString() == user.optString("id") }
