@@ -67,6 +67,7 @@ internal fun RemotePeopleScreen(
     var notice by remember { mutableStateOf<String?>(null) }
     var editor by remember { mutableStateOf<PersonDraft?>(null) }
     var deleting by remember { mutableStateOf<ServerPerson?>(null) }
+    var inviting by remember { mutableStateOf<ServerPerson?>(null) }
     var selected by remember { mutableStateOf<ServerPerson?>(null) }
     var catalog by remember { mutableStateOf<List<AssignmentItem>?>(null) }
     var assigned by remember { mutableStateOf(emptySet<UUID>()) }
@@ -97,6 +98,8 @@ internal fun RemotePeopleScreen(
                         "Adres kullanımda olabilir veya alıcıya bağlı emanet ya da erişim kodu bulunuyor."
                     } else "Bu e-posta adresi zaten kayıtlı."
                     422 -> "Adı ve e-posta adresini kontrol et."
+                    429 -> "Yeniden davet göndermek için bir dakika bekle."
+                    503 -> "Davet gönderilemedi. Daha sonra yeniden dene."
                     else -> "Sunucu işlemi tamamlayamadı."
                 }
             } catch (_: SocketTimeoutException) {
@@ -244,12 +247,24 @@ internal fun RemotePeopleScreen(
                             Column(Modifier.padding(12.dp)) {
                                 Text(person.name, color = VaultOnBackground, style = MaterialTheme.typography.titleMedium)
                                 Text(person.email, color = VaultOnBackground)
-                                if (person.status == "draft") Text("Taslak · Davet gönderilmedi", color = VaultPrimary)
+                                Text(
+                                    when (person.status) {
+                                        "verified" -> "Doğrulandı"
+                                        "pending" -> "Davet bekliyor"
+                                        else -> "Taslak · Etkin davet yok"
+                                    },
+                                    color = VaultPrimary,
+                                )
                                 Row {
                                     TextButton(enabled = !busy, onClick = {
                                         editor = PersonDraft(person.id, person.name, person.email)
                                     }) { Text("Düzenle") }
                                     TextButton(enabled = !busy, onClick = { deleting = person }) { Text("Sil") }
+                                }
+                                if (person.status != "verified") {
+                                    TextButton(enabled = !busy, onClick = { inviting = person }) {
+                                        Text(if (person.status == "pending") "Yeniden davet gönder" else "Davet gönder")
+                                    }
                                 }
                                 if (role == PersonRole.RECIPIENT) {
                                     TextButton(enabled = !busy, onClick = {
@@ -282,6 +297,24 @@ internal fun RemotePeopleScreen(
                     }) { Text("Kişiyi sil") }
                 },
                 dismissButton = { TextButton(onClick = { deleting = null }) { Text("Vazgeç") } },
+            )
+        }
+        inviting?.let { person ->
+            AlertDialog(
+                onDismissRequest = { inviting = null },
+                title = { Text("Davet gönderilsin mi?") },
+                text = { Text(person.email) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        inviting = null
+                        run {
+                            request { client.invite(it, role, person.id) }
+                            notice = "Davet gönderildi."
+                            loadPeople()
+                        }
+                    }) { Text("Gönder") }
+                },
+                dismissButton = { TextButton(onClick = { inviting = null }) { Text("Vazgeç") } },
             )
         }
     }

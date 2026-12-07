@@ -1,5 +1,8 @@
 package com.afterlifevault.app.ui.login
 
+import com.afterlifevault.app.BuildConfig
+import com.afterlifevault.app.data.BackendAccountClient
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -201,8 +204,11 @@ internal fun AuthCoordinator(
                 // ------------------------------------------------
 
                 AuthRoute.InviteCode -> {
-
+                    val client = remember {
+                        BuildConfig.API_BASE_URL.takeIf { it.isNotBlank() }?.let { BackendAccountClient(it) }
+                    }
                     InviteCodeScreen(
+                        verify = client?.let { it::verifyPersonInvitation },
                         onBack = {
                             currentRoute = AuthRoute.Welcome
                         }

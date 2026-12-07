@@ -8,12 +8,16 @@ internal enum class PersonRole(val path: String) {
     TRUSTED_CONTACT("trusted-contacts"), RECIPIENT("recipients")
 }
 
-internal class ServerPerson(val id: UUID, val name: String, val email: String, val status: String?)
+internal class ServerPerson(val id: UUID, val name: String, val email: String, val status: String)
 internal data class AssignmentItem(val id: UUID, val category: String)
 
 internal class PeopleClient(private val api: BackendAccountClient) {
     suspend fun list(session: BackendSession, role: PersonRole): List<ServerPerson> =
-        array(api.peopleRequest(session, "GET", "/api/${role.path}", setOf(200)).second) { person(it, role) }
+        array(api.peopleRequest(session, "GET", "/api/${role.path}", setOf(200)).second, ::person)
+
+    suspend fun invite(session: BackendSession, role: PersonRole, id: UUID) {
+        api.peopleRequest(session, "POST", "/api/person-invitations/${role.path}/$id", setOf(204))
+    }
 
     suspend fun save(session: BackendSession, role: PersonRole, id: UUID?, name: String, email: String): Boolean {
         val path = "/api/${role.path}"
@@ -38,9 +42,9 @@ internal class PeopleClient(private val api: BackendAccountClient) {
         api.peopleRequest(session, if (selected) "PUT" else "DELETE", "$ASSIGNMENTS/$recipientId/$itemId", setOf(204))
     }
 
-    private fun person(row: JSONObject, role: PersonRole) = ServerPerson(
+    private fun person(row: JSONObject) = ServerPerson(
         UUID.fromString(row.getString("id")), row.getString("name"), row.getString("email"),
-        if (role == PersonRole.TRUSTED_CONTACT) row.getString("status") else null,
+        row.optString("status", "draft"),
     )
 
     private fun assignments(body: String) = array(body) {

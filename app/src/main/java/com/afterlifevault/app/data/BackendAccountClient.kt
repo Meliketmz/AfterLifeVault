@@ -61,6 +61,10 @@ internal class BackendAccountClient(
         }
     }
 
+    suspend fun verifyPersonInvitation(invitationId: UUID, code: String) {
+        post("/api/person-invitations/verify", 204, JSONObject().put("invitation_id", invitationId.toString()).put("code", code))
+    }
+
     suspend fun register(name: String, email: String, password: String, proof: String) {
         post(
             "$AUTH/register", 201,
@@ -152,7 +156,8 @@ internal class BackendAccountClient(
                 connection.outputStream.use { it.write(body) }
                 val statusCode = connection.responseCode
                 if (statusCode != expectedStatus) throw AccountHttpException(statusCode)
-                connection.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+                if (statusCode == 204) JSONObject()
+                else connection.inputStream.bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
             } finally {
                 connection.disconnect()
             }

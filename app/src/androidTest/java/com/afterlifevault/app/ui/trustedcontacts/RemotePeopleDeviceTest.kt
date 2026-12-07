@@ -41,6 +41,46 @@ import java.util.UUID
 @SdkSuppress(minSdkVersion = 29)
 class RemotePeopleDeviceTest {
     @Test
+    fun verifiesInvitationFromWelcomeAndShowsOwnerStatuses() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val arguments = InstrumentationRegistry.getArguments()
+        val invitationId = arguments.getString("invitationId")
+        val code = arguments.getString("invitationCode")
+        assumeTrue(invitationId != null && code != null && context.packageName.endsWith(".peopleaudit"))
+        check(!BuildConfig.VAULT_RECOVERY_TEST_ENABLED && URI(BuildConfig.API_BASE_URL).host == "127.0.0.1")
+        val account = BackendAccountClient(BuildConfig.API_BASE_URL)
+        val store = BackendSessionStore(context, account.origin)
+        store.clear()
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val screen = PeopleScreen(scenario)
+                screen.click("Davet / Erişim Kodum Var")
+                screen.edit("invitation-id", requireNotNull(invitationId))
+                screen.edit("invitation-code", requireNotNull(code), checkValue = false)
+                screen.click("Doğrula")
+                screen.show("Davet doğrulandı.")
+            }
+            check(store.read() == null) { "Davet doğrulaması oturum oluşturmamalı." }
+            store.save(runBlocking {
+                account.login(requireNotNull(arguments.getString("peopleEmail")), requireNotNull(arguments.getString("peoplePassword")))
+            })
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val screen = PeopleScreen(scenario)
+                screen.click("Vekiller")
+                screen.show("Doğrulandı")
+                screen.click("Alıcılar")
+                screen.show("Taslak · Etkin davet yok")
+                screen.click("Davet gönder")
+                screen.click("Gönder")
+                screen.show("Davet bekliyor")
+            }
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
     fun managesPeopleAndAssignmentsThroughRealHttps() {
         val arguments = InstrumentationRegistry.getArguments()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -71,7 +111,7 @@ class RemotePeopleDeviceTest {
                 screen.edit("person-name", contact)
                 screen.edit("person-email", address)
                 screen.click("Kaydet")
-                screen.show("Taslak · Davet gönderilmedi")
+                screen.show("Taslak · Etkin davet yok")
                 screen.click("Düzenle")
                 screen.edit("person-name", "Güncel sentetik vekil")
                 screen.click("Kaydet")
@@ -133,14 +173,16 @@ class RemotePeopleDeviceTest {
 
         fun show(label: String) = await(label) { it.hasLabel(label) }
 
-        fun edit(tag: String, value: String) {
+        fun edit(tag: String, value: String, checkValue: Boolean = true) {
             await(tag) {
                 it.config.getOrNull(SemanticsProperties.TestTag) == tag &&
                     it.config.getOrNull(SemanticsActions.SetText)?.action?.invoke(AnnotatedString(value)) == true
             }
-            await(tag) {
-                it.config.getOrNull(SemanticsProperties.TestTag) == tag &&
-                    it.config.getOrNull(SemanticsProperties.EditableText)?.text == value
+            if (checkValue) {
+                await(tag) {
+                    it.config.getOrNull(SemanticsProperties.TestTag) == tag &&
+                        it.config.getOrNull(SemanticsProperties.EditableText)?.text == value
+                }
             }
         }
 

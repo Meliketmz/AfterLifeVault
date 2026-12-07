@@ -125,6 +125,23 @@ class BackendAccountClientTest {
     }
 
     @Test
+    fun verifiesInvitationWithoutOwnerAuthorizationOrSessionResponse() = runBlocking {
+        val id = java.util.UUID.randomUUID()
+        val connection = FakeConnection(204, "")
+        var path = ""
+        val client = BackendAccountClient(origin, openConnection = {
+            path = it.path
+            connection
+        })
+        client.verifyPersonInvitation(id, "012345")
+        assertEquals("/api/person-invitations/verify", path)
+        assertEquals(id.toString(), connection.body().getString("invitation_id"))
+        assertEquals("012345", connection.body().getString("code"))
+        assertEquals(null, connection.getRequestProperty("Authorization"))
+        assertTrue(connection.disconnected)
+    }
+
+    @Test
     fun propagatesConnectionTimeout() = runBlocking {
         val client = BackendAccountClient(origin, openConnection = { throw SocketTimeoutException() })
         assertTrue(runCatching { client.requestCode(email) }.exceptionOrNull() is SocketTimeoutException)
