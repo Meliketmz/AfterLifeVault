@@ -53,7 +53,7 @@ import com.afterlifevault.app.ui.theme.VaultPrimary
 import com.afterlifevault.app.ui.theme.VaultSurface
 
 
-private val CONTROL_PERIOD_OPTIONS =
+internal val CONTROL_PERIOD_OPTIONS =
     listOf(
         7,
         14,
@@ -63,7 +63,7 @@ private val CONTROL_PERIOD_OPTIONS =
     )
 
 
-private val WAITING_PERIOD_OPTIONS =
+internal val WAITING_PERIOD_OPTIONS =
     listOf(
         1,
         3,
@@ -1069,7 +1069,7 @@ fun ActivityControlScreen(
 // =============================================================
 
 @Composable
-private fun ActivityDateRow(
+internal fun ActivityDateRow(
     title: String,
     value: String
 ) {
@@ -1121,7 +1121,7 @@ private fun ActivityDateRow(
 // =============================================================
 
 @Composable
-private fun SettingsCard(
+internal fun SettingsCard(
     title: String,
     description: String,
     content: @Composable () -> Unit
@@ -1203,7 +1203,7 @@ private fun SettingsCard(
 // =============================================================
 
 @Composable
-private fun StepperSetting(
+internal fun StepperSetting(
     label: String,
     valueText: String,
     onDecrease: () -> Unit,
@@ -1399,7 +1399,7 @@ private fun NotificationSettingRow(
 // ÖNCEKİ SEÇENEK
 // =============================================================
 
-private fun previousOption(
+internal fun previousOption(
     current: Int,
     options: List<Int>
 ): Int {
@@ -1432,7 +1432,7 @@ private fun previousOption(
 // SONRAKİ SEÇENEK
 // =============================================================
 
-private fun nextOption(
+internal fun nextOption(
     current: Int,
     options: List<Int>
 ): Int {

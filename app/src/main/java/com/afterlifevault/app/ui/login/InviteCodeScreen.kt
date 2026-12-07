@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,16 +57,21 @@ import java.util.UUID
 fun InviteCodeScreen(
     modifier: Modifier = Modifier,
     verify: (suspend (UUID, String) -> Unit)? = null,
+    approve: (suspend (UUID, UUID, String) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    var isApproval by remember { mutableStateOf(false) }
+    var eventIdText by remember { mutableStateOf("") }
     var invitationId by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var verified by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val id = runCatching { UUID.fromString(invitationId.trim()) }.getOrNull()
-        ?.takeIf { it.toString().equals(invitationId.trim(), ignoreCase = true) }
+    val id = parseCodeId(invitationId)
+    val eventId = parseCodeId(eventIdText)
+    val codeLength = if (isApproval) 12 else 6
+    val available = if (isApproval) approve != null else verify != null
     BackHandler(onBack = onBack)
 
     Box(
@@ -96,7 +102,7 @@ fun InviteCodeScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Davet Doğrulama",
+                text = if (isApproval) "Vekil Onayı" else "Davet Doğrulama",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
                 color = VaultPrimary
@@ -105,13 +111,24 @@ fun InviteCodeScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "E-postadaki davet kimliğini ve altı haneli kodu girin.",
+                text = if (isApproval) "E-postadaki olay kimliğini, onay kimliğini ve kodu girin."
+                else "E-postadaki davet kimliğini ve altı haneli kodu girin.",
                 fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            TextButton(
+                onClick = {
+                    isApproval = !isApproval
+                    eventIdText = ""
+                    invitationId = ""
+                    inviteCode = ""
+                    verified = false
+                    error = null
+                },
+                enabled = !busy,
+            ) { Text(if (isApproval) "Davet Doğrulama" else "Vekil Onayı") }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -125,27 +142,38 @@ fun InviteCodeScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (verified) {
-                        Text("Davet doğrulandı.", color = VaultPrimary, fontWeight = FontWeight.Bold)
+                        Text(if (isApproval) "Vekil onayı kaydedildi." else "Davet doğrulandı.",
+                            color = VaultPrimary, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("E-posta adresiniz doğrulandı. Emanet erişimi bu işlemle açılmaz.", color = Color.White)
+                        Text(if (isApproval) "Emanet erişimi bu işlemle açılmaz."
+                        else "E-posta adresiniz doğrulandı. Emanet erişimi bu işlemle açılmaz.", color = Color.White)
                         return@Column
+                    }
+                    if (isApproval) {
+                        OutlinedTextField(
+                            value = eventIdText, onValueChange = { eventIdText = it.take(40) },
+                            modifier = Modifier.fillMaxWidth().testTag("approval-event-id"),
+                            enabled = !busy, label = { Text("Olay kimliği") }, singleLine = true,
+                            colors = getCustomTextFieldColors(),
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
                     }
                     OutlinedTextField(
                         value = invitationId,
                         onValueChange = { invitationId = it.take(40) },
                         modifier = Modifier.fillMaxWidth().testTag("invitation-id"),
                         enabled = !busy,
-                        label = { Text("Davet kimliği") },
+                        label = { Text(if (isApproval) "Onay kimliği" else "Davet kimliği") },
                         singleLine = true,
                         colors = getCustomTextFieldColors(),
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = inviteCode,
-                        onValueChange = { inviteCode = it.filter { char -> char in '0'..'9' }.take(6) },
+                        onValueChange = { inviteCode = it.filter { char -> char in '0'..'9' }.take(codeLength) },
                         modifier = Modifier.fillMaxWidth().testTag("invitation-code"),
                         enabled = !busy,
-                        label = { Text("Altı haneli kod") },
+                        label = { Text(if (isApproval) "12 haneli onay kodu" else "Altı haneli kod") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -157,25 +185,26 @@ fun InviteCodeScreen(
                     )
 
                     Spacer(modifier = Modifier.height(20.dp))
-                    if (verify == null) Text("Davet doğrulaması bu ortamda kullanılamıyor.", color = Color.White)
+                    if (!available) Text("Doğrulama bu ortamda kullanılamıyor.", color = Color.White)
                     error?.let { Text(it, color = Color(0xFFFF6B6B)) }
 
                     Button(
                         onClick = {
-                            val action = verify ?: return@Button
                             val target = id ?: return@Button
                             busy = true
                             error = null
                             scope.launch {
                                 try {
-                                    action(target, inviteCode)
+                                    if (isApproval) checkNotNull(approve)(checkNotNull(eventId), target, inviteCode)
+                                    else checkNotNull(verify)(target, inviteCode)
+                                    eventIdText = ""
                                     inviteCode = ""
                                     invitationId = ""
                                     verified = true
                                 } catch (failure: AccountHttpException) {
                                     error = if (failure.statusCode == 400 || failure.statusCode == 422) {
-                                        "Davet kodu geçersiz, süresi dolmuş veya kullanılmış."
-                                    } else "Davet şu anda doğrulanamadı."
+                                        "Kod geçersiz, süresi dolmuş veya kullanılmış."
+                                    } else "Kod şu anda doğrulanamadı."
                                 } catch (_: SocketTimeoutException) {
                                     error = "Bağlantı zaman aşımına uğradı."
                                 } catch (_: IOException) {
@@ -185,7 +214,8 @@ fun InviteCodeScreen(
                                 }
                             }
                         },
-                        enabled = verify != null && id != null && inviteCode.length == 6 && !busy,
+                        enabled = available && id != null && (!isApproval || eventId != null) &&
+                            inviteCode.length == codeLength && !busy,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),
@@ -206,6 +236,9 @@ fun InviteCodeScreen(
         }
     }
 }
+
+private fun parseCodeId(input: String): UUID? = runCatching { UUID.fromString(input.trim()) }.getOrNull()
+    ?.takeIf { it.toString().equals(input.trim(), ignoreCase = true) }
 
 @Preview(showBackground = true)
 @Composable

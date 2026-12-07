@@ -65,6 +65,11 @@ internal class BackendAccountClient(
         post("/api/person-invitations/verify", 204, JSONObject().put("invitation_id", invitationId.toString()).put("code", code))
     }
 
+    suspend fun submitActivityApproval(eventId: UUID, approvalId: UUID, code: String) {
+        post("/api/activity-control/approve", 204, JSONObject().put("event_id", eventId.toString())
+            .put("approval_id", approvalId.toString()).put("code", code))
+    }
+
     suspend fun register(name: String, email: String, password: String, proof: String) {
         post(
             "$AUTH/register", 201,

@@ -601,6 +601,13 @@ fun HomeScreen(
                             Modifier.height(10.dp)
                     )
                 } else {
+                    Button(
+                        onClick = onActivityControlClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VaultSurface, contentColor = VaultPrimary,
+                        ),
+                    ) { Text("Aktiflik Kontrolü") }
                     Text(
                         if (showRemoteTextVault) "Şifreli metin emanetlerini Kasam’dan açabilirsin."
                         else "Sunucuya emanet kaydetme kapalı. Anahtar kurtarma hazır olana kadar taslaklar yalnızca bu oturumda tutulur.",

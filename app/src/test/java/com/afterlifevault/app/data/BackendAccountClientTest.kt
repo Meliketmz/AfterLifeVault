@@ -142,6 +142,45 @@ class BackendAccountClientTest {
     }
 
     @Test
+    fun submitsEventApprovalWithoutOwnerAuthorization() = runBlocking {
+        val event = java.util.UUID.randomUUID()
+        val approval = java.util.UUID.randomUUID()
+        val connection = FakeConnection(204, "")
+        val client = BackendAccountClient(origin, openConnection = {
+            assertEquals("/api/activity-control/approve", it.path)
+            connection
+        })
+        client.submitActivityApproval(event, approval, "001234567890")
+        assertEquals(event.toString(), connection.body().getString("event_id"))
+        assertEquals(approval.toString(), connection.body().getString("approval_id"))
+        assertEquals("001234567890", connection.body().getString("code"))
+        assertEquals(null, connection.getRequestProperty("Authorization"))
+    }
+
+    @Test
+    fun savesActivityWithOwnerSessionAndUsesServerDates() = runBlocking {
+        val connection = FakeConnection(200, """
+            {"interval_days":7,"waiting_days":1,"phase":"waiting",
+             "last_active_at":"2031-01-01T12:00:00+00:00","next_check_at":"2031-01-08T12:00:00+00:00",
+             "reminder_sent_at":null,"wait_until":null,
+             "approved_count":0,"verified_contact_count":2,"required_approvals":2}
+        """.trimIndent())
+        val client = BackendAccountClient(origin, nowMillis = { 0L }, openConnection = {
+            assertEquals("/api/activity-control", it.path)
+            connection
+        })
+        val session = BackendSession("synthetic-token", email, 1000L, client.origin)
+        val current = ActivityControlClient(client).save(session, 7, 1)
+        assertEquals("PUT", connection.requestMethod)
+        assertEquals("Bearer synthetic-token", connection.getRequestProperty("Authorization"))
+        assertEquals(7, connection.body().getInt("interval_days"))
+        assertEquals(1, connection.body().getInt("waiting_days"))
+        assertEquals(ActivityPhase.Waiting, current.phase)
+        assertEquals(java.time.Instant.parse("2031-01-08T12:00:00Z"), current.nextCheckAt)
+        assertEquals(null, current.waitUntil)
+    }
+
+    @Test
     fun propagatesConnectionTimeout() = runBlocking {
         val client = BackendAccountClient(origin, openConnection = { throw SocketTimeoutException() })
         assertTrue(runCatching { client.requestCode(email) }.exceptionOrNull() is SocketTimeoutException)

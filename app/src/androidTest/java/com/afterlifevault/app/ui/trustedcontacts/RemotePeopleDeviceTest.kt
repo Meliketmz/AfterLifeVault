@@ -41,6 +41,48 @@ import java.util.UUID
 @SdkSuppress(minSdkVersion = 29)
 class RemotePeopleDeviceTest {
     @Test
+    fun approvesActivityTwiceWithoutOwnerSessionThenMarksActive() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val args = InstrumentationRegistry.getArguments()
+        val event = args.getString("activityEvent")
+        assumeTrue(event != null && context.packageName.endsWith(".peopleaudit"))
+        check(!BuildConfig.VAULT_RECOVERY_TEST_ENABLED && URI(BuildConfig.API_BASE_URL).host == "127.0.0.1")
+        val account = BackendAccountClient(BuildConfig.API_BASE_URL)
+        val store = BackendSessionStore(context, account.origin)
+        store.clear()
+        try {
+            for (index in 0..1) {
+                ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                    val screen = PeopleScreen(scenario)
+                    screen.click("Davet / Erişim Kodum Var")
+                    screen.click("Vekil Onayı")
+                    screen.edit("approval-event-id", requireNotNull(event))
+                    screen.edit("invitation-id", requireNotNull(args.getString("approvalId$index")))
+                    screen.edit("invitation-code", requireNotNull(args.getString("approvalCode$index")), checkValue = false)
+                    screen.click("Doğrula")
+                    screen.show("Vekil onayı kaydedildi.")
+                }
+                check(store.read() == null)
+            }
+            store.save(runBlocking {
+                account.login(requireNotNull(args.getString("peopleEmail")), requireNotNull(args.getString("peoplePassword")))
+            })
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val screen = PeopleScreen(scenario)
+                screen.click("Aktiflik Kontrolü")
+                screen.show("Açılım onaylandı")
+                screen.click("Aktifim")
+                screen.show("Aktiflik takibi açık")
+                screen.click("Ayarları Kaydet")
+                screen.show("Aktiflik ayarları kaydedildi.")
+            }
+        } finally {
+            store.clear()
+        }
+    }
+
+    @Test
     fun verifiesInvitationFromWelcomeAndShowsOwnerStatuses() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext

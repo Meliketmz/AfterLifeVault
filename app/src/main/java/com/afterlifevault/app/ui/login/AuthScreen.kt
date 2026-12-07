@@ -209,6 +209,7 @@ internal fun AuthCoordinator(
                     }
                     InviteCodeScreen(
                         verify = client?.let { it::verifyPersonInvitation },
+                        approve = client?.let { it::submitActivityApproval },
                         onBack = {
                             currentRoute = AuthRoute.Welcome
                         }

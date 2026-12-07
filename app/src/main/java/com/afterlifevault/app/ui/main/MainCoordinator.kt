@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.afterlifevault.app.ui.activitycontrol.ActivityControlScreen
+import com.afterlifevault.app.ui.activitycontrol.RemoteActivityControl
 import com.afterlifevault.app.ui.activitycontrol.calculateDaysUntilNextActivityCheck
 import com.afterlifevault.app.ui.deadmansswitch.DeadMansSwitchDemoScreen
 import com.afterlifevault.app.ui.home.HomeScreen
@@ -133,7 +134,9 @@ internal fun MainCoordinator(
                 VaultItemDetailScreen(item, onBackClick = goBack)
             }
         }
-        MainDestination.ACTIVITY_CONTROL -> ActivityControlScreen(
+        MainDestination.ACTIVITY_CONTROL -> if (remotePeopleAccount != null) {
+            RemoteActivityControl(remotePeopleAccount, goBack)
+        } else ActivityControlScreen(
             settings = appState.activityControlSettings,
             verifiedTrustedContactCount = appState.trustedContacts.count {
                 it.verificationStatus == TrustedContactVerification.VERIFIED
