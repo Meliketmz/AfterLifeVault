@@ -116,13 +116,19 @@ internal class BackendAccountClient(
 
     internal suspend fun peopleRequest(
         session: BackendSession, method: String, path: String, statuses: Set<Int>, body: JSONObject? = null,
-    ): Pair<Int, String> = withContext(Dispatchers.IO) {
+    ): Pair<Int, String> {
         if (!session.isActiveFor(origin, nowMillis())) throw AccountHttpException(401)
+        return scopedRequest(method, path, statuses, body, "Bearer ${session.token}")
+    }
+
+    internal suspend fun scopedRequest(
+        method: String, path: String, statuses: Set<Int>, body: JSONObject? = null, authorization: String? = null,
+    ): Pair<Int, String> = withContext(Dispatchers.IO) {
         val connection = connect(path)
         try {
             connection.requestMethod = method
             connection.useCaches = false
-            connection.setRequestProperty("Authorization", "Bearer ${session.token}")
+            if (authorization != null) connection.setRequestProperty("Authorization", authorization)
             if (body != null) {
                 val bytes = body.toString().toByteArray(Charsets.UTF_8)
                 connection.doOutput = true

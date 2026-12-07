@@ -49,6 +49,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.afterlifevault.app.BuildConfig
 import com.afterlifevault.app.data.EncryptedVaultClient
+import com.afterlifevault.app.data.BackendAccountClient
+import com.afterlifevault.app.data.RecipientReleaseClient
+import android.os.SystemClock
 import com.afterlifevault.app.data.EncryptedVaultRepository
 import com.afterlifevault.app.data.RecoveryCodeRejected
 import com.afterlifevault.app.data.RecoveryEnvelopeChanged
@@ -93,6 +96,9 @@ internal fun RemoteTextVaultScreen(
     }
     val openedSession = remember(account) { account.activeVaultSession() }
     val client = remember { EncryptedVaultClient(BuildConfig.API_BASE_URL) }
+    val releaseClient = remember {
+        RecipientReleaseClient(BackendAccountClient(BuildConfig.API_BASE_URL), client, SystemClock::elapsedRealtime)
+    }
     val recovery = remember(account, context) {
         VaultRecoveryManager(client, AndroidVaultKeyCache(context), account::activeVaultSession)
     }
@@ -345,6 +351,12 @@ internal fun RemoteTextVaultScreen(
                 repo != null && selected != null -> {
                     Text(selected.title, color = VaultPrimary, style = MaterialTheme.typography.titleLarge)
                     Text(selected.text, color = VaultOnBackground)
+                    val unlocked = unlock as? VaultUnlockState.Unlocked
+                    if (openedSession != null && unlocked != null) {
+                        OwnerReleasePanel(releaseClient, selected.id, openedSession, unlocked.key) {
+                            account.invalidateVaultSession(openedSession)
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(enabled = !busy, onClick = {
                             edit = TextEdit(selected.id, selected.title, selected.text, selected.revision)
@@ -466,6 +478,7 @@ private fun VaultFailure.message() = when (this) {
     VaultFailure.FORBIDDEN -> "Bu kasaya erişilemiyor."
     VaultFailure.NOT_FOUND -> "Bu emanet silinmiş veya artık erişilebilir değil."
     VaultFailure.CONFLICT -> "Emanet başka bir istekle değişti."
+    VaultFailure.RELEASE_PREPARED -> "Düzenlemeden önce alıcı atamalarını kaldır. Ardından yeni zarflar hazırla."
     VaultFailure.INVALID_TEXT -> "Başlık ve metin boş olamaz. Metin kutusunu kısaltıp yeniden dene."
     VaultFailure.NETWORK -> "Bağlantı kurulamadı. Yeniden dene."
     VaultFailure.TIMEOUT -> "Bağlantı zaman aşımına uğradı."

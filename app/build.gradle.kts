@@ -38,6 +38,9 @@ android {
 
     buildTypes {
         debug {
+            if (providers.gradleProperty("afterlifePeopleAuditTestEnabled").orNull == "true") {
+                applicationIdSuffix = ".peopleaudit"
+            }
             buildConfigField("String", "API_BASE_URL", apiBaseUrlField("afterlifeDevApiBaseUrl"))
             buildConfigField(
                 "boolean", "VAULT_RECOVERY_TEST_ENABLED",

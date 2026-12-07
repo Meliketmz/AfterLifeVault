@@ -66,15 +66,22 @@ internal class VaultTextCipher(private val random: SecureRandom = SecureRandom()
     }
 
     fun decrypt(ownerId: UUID, envelope: VaultEnvelope, wrappingKey: SecretKey): ByteArray {
-        val dataKey = keyCipher(Cipher.UNWRAP_MODE, wrappingKey)
-            .unwrap(envelope.wrappedKey, "AES", Cipher.SECRET_KEY).encoded
+        val dataKey = unwrapDataKey(envelope, wrappingKey)
         return try {
             require(dataKey.size == 32)
-            contentCipher(Cipher.DECRYPT_MODE, dataKey, envelope.nonce, ownerId, envelope.recordId)
-                .doFinal(envelope.ciphertext)
+            decryptReleased(ownerId, envelope.recordId, envelope.nonce, envelope.ciphertext, dataKey)
         } finally {
             dataKey.fill(0)
         }
+    }
+
+    fun unwrapDataKey(envelope: VaultEnvelope, wrappingKey: SecretKey): ByteArray =
+        keyCipher(Cipher.UNWRAP_MODE, wrappingKey)
+            .unwrap(envelope.wrappedKey, "AES", Cipher.SECRET_KEY).encoded
+
+    fun decryptReleased(ownerId: UUID, itemId: UUID, nonce: ByteArray, ciphertext: ByteArray, key: ByteArray): ByteArray {
+        require(nonce.size == 12 && ciphertext.size in 17..MAX_VAULT_TEXT_BYTES + 16 && key.size == 32)
+        return contentCipher(Cipher.DECRYPT_MODE, key, nonce, ownerId, itemId).doFinal(ciphertext)
     }
 
     private fun keyCipher(mode: Int, key: SecretKey): Cipher {

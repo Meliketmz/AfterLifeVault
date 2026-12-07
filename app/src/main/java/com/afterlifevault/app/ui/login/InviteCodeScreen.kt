@@ -58,6 +58,7 @@ fun InviteCodeScreen(
     modifier: Modifier = Modifier,
     verify: (suspend (UUID, String) -> Unit)? = null,
     approve: (suspend (UUID, UUID, String) -> Unit)? = null,
+    onRecipientRelease: (() -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -129,6 +130,9 @@ fun InviteCodeScreen(
                 },
                 enabled = !busy,
             ) { Text(if (isApproval) "Davet Doğrulama" else "Vekil Onayı") }
+            if (onRecipientRelease != null) {
+                TextButton(onClick = onRecipientRelease, enabled = !busy) { Text("Alıcı Açılımı") }
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),

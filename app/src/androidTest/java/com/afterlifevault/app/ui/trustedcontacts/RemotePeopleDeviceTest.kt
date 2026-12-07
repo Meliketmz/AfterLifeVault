@@ -1,6 +1,8 @@
 package com.afterlifevault.app.ui.trustedcontacts
 
 import android.os.SystemClock
+import java.security.KeyPairGenerator
+import com.afterlifevault.app.data.ActivityControlClient
 import android.view.View
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
@@ -23,9 +25,17 @@ import com.afterlifevault.app.data.BackendSession
 import com.afterlifevault.app.data.EncryptedVaultClient
 import com.afterlifevault.app.data.EncryptedVaultRepository
 import com.afterlifevault.app.data.PeopleClient
+import com.afterlifevault.app.data.RecipientReleaseClient
+import com.afterlifevault.app.data.VaultRecoveryManager
+import com.afterlifevault.app.data.AccountHttpException
 import com.afterlifevault.app.data.VaultResult
 import com.afterlifevault.app.data.VaultText
 import com.afterlifevault.app.security.BackendSessionStore
+import com.afterlifevault.app.security.AndroidVaultKeyCache
+import com.afterlifevault.app.security.RecipientDeviceKeys
+import com.afterlifevault.app.security.releaseFingerprint
+import org.json.JSONObject
+import javax.net.ssl.HttpsURLConnection
 import com.afterlifevault.app.security.VaultAccountScope
 import com.afterlifevault.app.security.VaultRecoveryCipher
 import kotlinx.coroutines.flow.last
@@ -35,11 +45,150 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.net.URI
+import java.io.ByteArrayInputStream
+import java.security.KeyStore
+import java.security.cert.CertificateFactory
+import java.util.Base64
 import java.util.UUID
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
 class RemotePeopleDeviceTest {
+    @Test
+    fun releasesOnlyPreparedTextToBoundRecipientAfterBothApprovals() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val args = InstrumentationRegistry.getArguments()
+        val guard = args.getString("releaseGuard")
+        assumeTrue(guard != null && context.packageName.endsWith(".peopleaudit"))
+        check(BuildConfig.VAULT_RECOVERY_TEST_ENABLED && URI(BuildConfig.API_BASE_URL).host == "127.0.0.1")
+        val api = BackendAccountClient(BuildConfig.API_BASE_URL)
+        val release = RecipientReleaseClient(api, elapsedMillis = SystemClock::elapsedRealtime)
+        val store = BackendSessionStore(context, api.origin)
+        fun fixture(path: String, method: String = "GET"): JSONObject {
+            val connection = api.origin.resolve(path).toURL().openConnection() as HttpsURLConnection
+            return try {
+                connection.requestMethod = method
+                connection.connectTimeout = 5_000
+                connection.readTimeout = 15_000
+                connection.instanceFollowRedirects = false
+                connection.setRequestProperty("X-Test-Guard", requireNotNull(guard))
+                check(connection.responseCode == 200)
+                JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            } finally {
+                connection.disconnect()
+            }
+        }
+        fun lastCode(): String = fixture("/__release_test/codes").getJSONArray("codes").let { it.getString(it.length() - 1) }
+        fun enterRecipient(screen: PeopleScreen, invite: UUID) {
+            screen.click("Davet / Erişim Kodum Var")
+            screen.click("Alıcı Açılımı")
+            screen.edit("release-invitation", invite.toString())
+            screen.click("Alıcı kodu iste")
+            screen.show("Alıcıyı doğrula")
+            screen.edit("release-email-code", lastCode(), checkValue = false)
+            screen.click("Alıcıyı doğrula")
+        }
+        val invite = UUID.fromString(requireNotNull(args.getString("releaseInvite")))
+        val otherInvite = UUID.fromString(requireNotNull(args.getString("releaseOtherInvite")))
+        val person = UUID.fromString(requireNotNull(args.getString("releaseRecipient")))
+        val item = UUID.randomUUID()
+        val unassigned = UUID.randomUUID()
+        val title = "Sentetik açılım başlığı"
+        val text = "Sentetik açılım metni"
+        val previousSocketFactory = HttpsURLConnection.getDefaultSSLSocketFactory()
+        val certificate = CertificateFactory.getInstance("X.509").generateCertificate(
+            ByteArrayInputStream(Base64.getDecoder().decode(requireNotNull(args.getString("releaseCertificate")))),
+        )
+        val trustStore = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
+            load(null)
+            setCertificateEntry("isolated-release-test", certificate)
+        }
+        val trustManagers = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply {
+            init(trustStore)
+        }
+        val testTls = SSLContext.getInstance("TLS").apply { init(null, trustManagers.trustManagers, null) }
+        try {
+            HttpsURLConnection.setDefaultSSLSocketFactory(testTls.socketFactory)
+            store.clear()
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val screen = PeopleScreen(scenario)
+                enterRecipient(screen, invite)
+                screen.show("Bu doğrulamada açılabilir bir olay bulunmadı.")
+            }
+            check(store.read() == null)
+            val fingerprint = releaseFingerprint(RecipientDeviceKeys.loadOrCreate(api.origin, invite).public)
+            val owner = runBlocking {
+                api.login(requireNotNull(args.getString("peopleEmail")), requireNotNull(args.getString("peoplePassword")))
+            }
+            runBlocking {
+                val vault = EncryptedVaultClient(BuildConfig.API_BASE_URL)
+                val recovery = VaultRecoveryManager(vault, AndroidVaultKeyCache(context), { owner })
+                val setup = recovery.startSetup()
+                val state = recovery.finishSetup(setup, setup.code)
+                val repo = EncryptedVaultRepository(vault, requireNotNull(owner.userId), { owner }, state.key)
+                check(repo.create(item, title, text).last() is VaultResult.Success)
+                check(repo.create(unassigned, "Atanmamış test", "Sentetik metin").last() is VaultResult.Success)
+                PeopleClient(api).assign(owner, person, item, true)
+            }
+            store.save(owner)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val screen = PeopleScreen(scenario)
+                screen.click("Kasam")
+                screen.click(title)
+                screen.click("Sentetik alıcı için zarf hazırla")
+                screen.edit("release-key-comparison", fingerprint)
+                screen.click("Alıcı zarfını kaydet")
+                screen.show("Alıcı zarfı hazırlandı.")
+            }
+            store.clear()
+            fixture("/__release_test/tick?step=interval", "POST")
+            fixture("/__release_test/tick?step=waiting", "POST")
+            val offers = fixture("/__release_test/codes").getJSONArray("offers")
+            check(offers.length() == 2)
+            runBlocking {
+                for (i in 0..1) {
+                    val offer = offers.getJSONObject(i)
+                    api.submitActivityApproval(UUID.fromString(offer.getString("event_id")),
+                        UUID.fromString(offer.getString("approval_id")), offer.getString("code"))
+                }
+            }
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                val screen = PeopleScreen(scenario)
+                enterRecipient(screen, invite)
+                screen.click("Emanet " + item.toString().take(8))
+                screen.show(title)
+                screen.show(text)
+            }
+            check(store.read() == null)
+            runBlocking {
+                val other = RecipientDeviceKeys.loadOrCreate(api.origin, otherInvite)
+                val challenge = release.challenge(otherInvite, other.public)
+                val grant = requireNotNull(release.authorize(challenge, lastCode(), other.private).grant)
+                check(release.list(grant).isEmpty())
+                val denied = runCatching { release.open(grant, item, other.private, releaseFingerprint(other.public)) }
+                check((denied.exceptionOrNull() as? AccountHttpException)?.statusCode == 404)
+                fixture("/__release_test/tick?step=resend", "POST")
+                val recipient = RecipientDeviceKeys.loadOrCreate(api.origin, invite)
+                val prior = release.challenge(invite, recipient.public)
+                val auth = requireNotNull(release.authorize(prior, lastCode(), recipient.private).grant)
+                check(release.list(auth) == listOf(item))
+                val missing = runCatching { release.open(auth, unassigned, recipient.private, fingerprint) }
+                check((missing.exceptionOrNull() as? AccountHttpException)?.statusCode == 404)
+                val replacement = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
+                val refused = runCatching { release.challenge(invite, replacement.public) }
+                check((refused.exceptionOrNull() as? AccountHttpException)?.statusCode == 409)
+                ActivityControlClient(api).markActive(owner)
+                val revoked = runCatching { release.list(auth) }
+                check((revoked.exceptionOrNull() as? AccountHttpException)?.statusCode == 403)
+            }
+        } finally {
+            store.clear()
+            HttpsURLConnection.setDefaultSSLSocketFactory(previousSocketFactory)
+        }
+    }
+
     @Test
     fun approvesActivityTwiceWithoutOwnerSessionThenMarksActive() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

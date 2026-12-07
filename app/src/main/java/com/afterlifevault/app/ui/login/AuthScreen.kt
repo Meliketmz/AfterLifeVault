@@ -2,6 +2,8 @@ package com.afterlifevault.app.ui.login
 
 import com.afterlifevault.app.BuildConfig
 import com.afterlifevault.app.data.BackendAccountClient
+import com.afterlifevault.app.data.RecipientReleaseClient
+import android.os.SystemClock
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
@@ -33,6 +35,7 @@ enum class AuthRoute {
     CreateProfile,
     Login,
     InviteCode,
+    RecipientRelease,
     RemoteAccount
 }
 
@@ -210,10 +213,21 @@ internal fun AuthCoordinator(
                     InviteCodeScreen(
                         verify = client?.let { it::verifyPersonInvitation },
                         approve = client?.let { it::submitActivityApproval },
+                        onRecipientRelease = if (BuildConfig.VAULT_RECOVERY_TEST_ENABLED && client != null) {
+                            { currentRoute = AuthRoute.RecipientRelease }
+                        } else null,
                         onBack = {
                             currentRoute = AuthRoute.Welcome
                         }
                     )
+                }
+
+                AuthRoute.RecipientRelease -> {
+                    val client = remember {
+                        RecipientReleaseClient(BackendAccountClient(BuildConfig.API_BASE_URL),
+                            elapsedMillis = SystemClock::elapsedRealtime)
+                    }
+                    RecipientReleaseScreen(client, onBack = { currentRoute = AuthRoute.InviteCode })
                 }
 
                 AuthRoute.RemoteAccount -> {

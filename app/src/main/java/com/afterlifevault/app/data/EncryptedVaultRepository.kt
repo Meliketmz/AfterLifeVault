@@ -24,7 +24,7 @@ internal sealed interface VaultResult<out T> {
 }
 
 internal enum class VaultFailure {
-    SESSION_REQUIRED, FORBIDDEN, NOT_FOUND, CONFLICT, INVALID_TEXT,
+    SESSION_REQUIRED, FORBIDDEN, NOT_FOUND, CONFLICT, RELEASE_PREPARED, INVALID_TEXT,
     NETWORK, TIMEOUT, INVALID_RESPONSE, CRYPTO, SERVER,
 }
 
@@ -52,7 +52,7 @@ internal class EncryptedVaultRepository(
         VaultResult.Success(open(client.get(session, id)))
     }
 
-    fun update(id: UUID, title: String, text: String, revision: String): Flow<VaultResult<VaultText>> = operation { session ->
+    fun update(id: UUID, title: String, text: String, revision: String): Flow<VaultResult<VaultText>> = operation(updating = true) { session ->
         VaultResult.Success(open(client.update(session, seal(id, title, text), revision)))
     }
 
@@ -90,7 +90,9 @@ internal class EncryptedVaultRepository(
     private fun isActive(session: BackendSession): Boolean =
         session.userId == ownerId && session.isActiveFor(client.origin, nowMillis()) && currentSession() === session
 
-    private fun <T> operation(action: suspend (BackendSession) -> VaultResult<T>): Flow<VaultResult<T>> = flow {
+    private fun <T> operation(
+        updating: Boolean = false, action: suspend (BackendSession) -> VaultResult<T>,
+    ): Flow<VaultResult<T>> = flow {
         emit(VaultResult.Loading)
         val session = currentSession()
         if (session == null || !isActive(session)) {
@@ -104,7 +106,8 @@ internal class EncryptedVaultRepository(
                 401 -> VaultFailure.SESSION_REQUIRED
                 403 -> VaultFailure.FORBIDDEN
                 404 -> VaultFailure.NOT_FOUND
-                409, 412 -> VaultFailure.CONFLICT
+                409 -> if (updating) VaultFailure.RELEASE_PREPARED else VaultFailure.CONFLICT
+                412 -> VaultFailure.CONFLICT
                 422, 428 -> VaultFailure.INVALID_RESPONSE
                 else -> VaultFailure.SERVER
             })
