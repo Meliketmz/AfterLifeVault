@@ -6,13 +6,33 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.net.URI
 import java.net.URL
+import java.util.Locale
 import javax.net.ssl.HttpsURLConnection
 
 internal class AccountHttpException(val statusCode: Int) : Exception()
 
-internal class BackendSession(val token: String, val email: String, val expiresAtMillis: Long) {
+internal class BackendSession(
+    val token: String,
+    val email: String,
+    val expiresAtMillis: Long,
+    val origin: URI,
+) {
     fun remainingMillis(now: Long = System.currentTimeMillis()): Long =
-        (expiresAtMillis - now).coerceAtLeast(0)
+        if (expiresAtMillis <= now) 0 else expiresAtMillis - now
+
+    fun isActiveFor(serverOrigin: URI, now: Long): Boolean =
+        origin == serverOrigin && token.isNotBlank() && remainingMillis(now) > 0
+}
+
+internal fun normalizeBackendOrigin(baseUrl: String): URI {
+    val uri = URI(baseUrl.trim())
+    val host = uri.host
+    require(uri.scheme.equals("https", ignoreCase = true) && host != null && uri.userInfo == null)
+    require(uri.query == null && uri.fragment == null && uri.path in listOf("", "/"))
+    require(uri.port == -1 || uri.port in 1..65535)
+
+    val port = if (uri.port == 443) -1 else uri.port
+    return URI("https", null, host.lowercase(Locale.ROOT), port, null, null, null)
 }
 
 internal class BackendAccountClient(
@@ -22,11 +42,7 @@ internal class BackendAccountClient(
     },
     private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
-    private val origin = URI(baseUrl)
-
-    init {
-        require(origin.scheme == "https" && origin.host != null && origin.userInfo == null)
-    }
+    val origin = normalizeBackendOrigin(baseUrl)
 
     suspend fun requestCode(email: String) {
         post("$AUTH/email-verification/request", 202, JSONObject().put("email", email))
@@ -62,7 +78,7 @@ internal class BackendAccountClient(
         }
         return BackendSession(
             token, response.getJSONObject("user").getString("email"),
-            startedAt + expiresIn * 1_000L,
+            startedAt + expiresIn * 1_000L, origin,
         )
     }
 

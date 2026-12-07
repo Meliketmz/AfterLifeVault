@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -16,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.afterlifevault.app.data.BackendHealthClient
 import com.afterlifevault.app.ui.login.AuthCoordinator
+import com.afterlifevault.app.ui.login.RemoteAccountViewModel
 import com.afterlifevault.app.ui.main.MainCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import kotlinx.coroutines.launch
@@ -25,6 +27,7 @@ private const val BACKEND_HEALTH_LOG_TAG = "AfterLifeHealth"
 
 
 class MainActivity : ComponentActivity() {
+    private val remoteAccount: RemoteAccountViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
                         AuthCoordinator(
                             modifier = Modifier.padding(innerPadding),
+                            remoteAccount = if (BuildConfig.API_BASE_URL.isNotBlank()) remoteAccount else null,
 
                             onAuthenticated = {
 
@@ -91,6 +95,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (BuildConfig.API_BASE_URL.isNotBlank()) remoteAccount.onForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

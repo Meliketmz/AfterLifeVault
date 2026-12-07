@@ -31,7 +31,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.afterlifevault.app.ui.theme.VaultDarkBg
 import com.afterlifevault.app.ui.theme.VaultOnBackground
 import com.afterlifevault.app.ui.theme.VaultPrimary
@@ -39,26 +38,29 @@ import com.afterlifevault.app.ui.theme.VaultPrimary
 @Composable
 internal fun RemoteAccountScreen(
     onBack: () -> Unit,
-    account: RemoteAccountViewModel = viewModel(),
+    account: RemoteAccountViewModel,
 ) {
     BackHandler(onBack = onBack)
     val step = account.step
+    val signedInEmail = account.signedInEmail
     Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.Center) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                when (step) {
+                if (signedInEmail != null) "Sunucu oturumu açık" else when (step) {
                     RemoteAccountStep.Login -> "Sunucu hesabına giriş"
                     RemoteAccountStep.RequestCode, RemoteAccountStep.ConfirmCode -> "E-posta doğrulama"
                     RemoteAccountStep.Register -> "Sunucu hesabı oluştur"
-                    RemoteAccountStep.SignedIn -> "Sunucu oturumu açık"
                 },
                 color = VaultPrimary,
                 style = MaterialTheme.typography.headlineSmall,
             )
-            key(step) {
+            if (signedInEmail != null) {
+                Text(signedInEmail, color = VaultOnBackground)
+                AccountButton("Oturumu kapat", !account.busy, account::logout)
+            } else key(step) {
                 val enabled = !account.busy
                 when (step) {
                     RemoteAccountStep.Login -> {
@@ -100,10 +102,6 @@ internal fun RemoteAccountScreen(
                             KeyboardType.Password, enabled)
                         AccountButton("Kaydı tamamla", enabled && name.trim().length in 1..150 &&
                             password.length in 12..128) { account.register(name, password) }
-                    }
-                    RemoteAccountStep.SignedIn -> {
-                        Text(account.email, color = VaultOnBackground)
-                        AccountButton("Oturumu kapat", enabled, account::logout)
                     }
                 }
             }

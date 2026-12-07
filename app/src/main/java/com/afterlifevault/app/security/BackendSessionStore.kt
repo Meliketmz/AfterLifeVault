@@ -8,13 +8,18 @@ import com.afterlifevault.app.data.BackendSession
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
+import java.net.URI
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-internal class BackendSessionStore(context: Context, name: String = "backend-session") {
+internal class BackendSessionStore(
+    context: Context,
+    private val origin: URI,
+    name: String = "backend-session",
+) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "$name.bin"))
     private val keyAlias = "afterlife_$name"
 
@@ -35,17 +40,23 @@ internal class BackendSessionStore(context: Context, name: String = "backend-ses
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, encrypted, 0, IV_SIZE))
         val plain = cipher.doFinal(encrypted, IV_SIZE, encrypted.size - IV_SIZE)
         val json = JSONObject(plain.toString(Charsets.UTF_8))
-        return BackendSession(json.getString("token"), json.getString("email"), json.getLong("expiresAt"))
+        if (json.optString("origin") != origin.toASCIIString()) {
+            clear()
+            return null
+        }
+        return BackendSession(json.getString("token"), json.getString("email"), json.getLong("expiresAt"), origin)
     }
 
     @Synchronized
     fun save(session: BackendSession) {
+        require(session.origin == origin)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val json = JSONObject()
             .put("token", session.token)
             .put("email", session.email)
             .put("expiresAt", session.expiresAtMillis)
+            .put("origin", session.origin.toASCIIString())
         require(cipher.iv.size == IV_SIZE)
         val encrypted = cipher.iv + cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
         val stream = file.startWrite()

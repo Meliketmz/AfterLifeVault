@@ -23,14 +23,23 @@ import java.net.SocketTimeoutException
 import java.util.Locale
 
 internal enum class RemoteAccountStep {
-    Login, RequestCode, ConfirmCode, Register, SignedIn
+    Login, RequestCode, ConfirmCode, Register
 }
 
-internal class RemoteAccountViewModel(application: Application) : AndroidViewModel(application) {
-    private val api = BackendAccountClient(BuildConfig.API_BASE_URL)
-    private val store = BackendSessionStore(application)
+internal class RemoteAccountViewModel(
+    application: Application,
+    private val api: BackendAccountClient,
+    private val store: BackendSessionStore = BackendSessionStore(application, api.origin),
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+) : AndroidViewModel(application) {
+    constructor(application: Application) : this(application, BackendAccountClient(BuildConfig.API_BASE_URL))
+
     private var proof: RegistrationProof? = null
     private var expiryJob: Job? = null
+    private var session by mutableStateOf<BackendSession?>(null)
+
+    val signedInEmail: String?
+        get() = session?.takeIf { it.isActiveFor(api.origin, nowMillis()) }?.email
 
     var step by mutableStateOf(RemoteAccountStep.Login)
         private set
@@ -49,10 +58,12 @@ internal class RemoteAccountViewModel(application: Application) : AndroidViewMod
                     null
                 }
             }
-            if (saved != null && saved.remainingMillis() > 0) {
-                showSession(saved)
-            } else if (saved != null) {
-                expireSession()
+            if (saved != null) {
+                if (saved.isActiveFor(api.origin, nowMillis())) {
+                    showSession(saved)
+                } else {
+                    clearStoredSession(SESSION_EXPIRED)
+                }
             }
             busy = false
         }
@@ -121,6 +132,10 @@ internal class RemoteAccountViewModel(application: Application) : AndroidViewMod
         if (it == 401) "E-posta veya parola hatalı." else serverError(it)
     }) {
         val session = api.login(normalize(address), password)
+        if (!session.isActiveFor(api.origin, nowMillis())) {
+            message = SESSION_EXPIRED
+            return@perform
+        }
         val saved = withContext(Dispatchers.IO) { runCatching { store.save(session) }.isSuccess }
         if (saved) {
             proof = null
@@ -132,12 +147,12 @@ internal class RemoteAccountViewModel(application: Application) : AndroidViewMod
 
     fun logout() {
         if (busy) return
-        busy = true
-        expiryJob?.cancel()
-        viewModelScope.launch {
-            expireSession("Oturum kapatıldı.")
-            busy = false
-        }
+        closeSession("Oturum kapatıldı.")
+    }
+
+    fun onForeground() {
+        val current = session ?: return
+        if (!current.isActiveFor(api.origin, nowMillis())) closeSession(SESSION_EXPIRED)
     }
 
     private fun perform(
@@ -172,18 +187,34 @@ internal class RemoteAccountViewModel(application: Application) : AndroidViewMod
 
     private fun showSession(session: BackendSession) {
         email = session.email
-        step = RemoteAccountStep.SignedIn
-        val remaining = session.remainingMillis()
+        step = RemoteAccountStep.Login
+        this.session = session
+        val remaining = session.remainingMillis(nowMillis())
         expiryJob?.cancel()
         expiryJob = viewModelScope.launch {
-            delay(remaining)
-            expireSession()
+            delay(remaining.coerceAtLeast(1))
+            expiryJob = null
+            closeSession(SESSION_EXPIRED)
         }
     }
 
-    private suspend fun expireSession(notice: String = "Oturumun süresi doldu. Yeniden giriş yap.") {
-        val removed = withContext(Dispatchers.IO) { runCatching { store.clear() }.isSuccess }
+    private fun closeSession(notice: String) {
+        if (session == null) return
+        // Disk temizliği sürerken eski oturumun arayüzde görünmesini engelle.
+        session = null
+        expiryJob?.cancel()
+        expiryJob = null
         step = RemoteAccountStep.Login
+        busy = true
+        message = notice
+        viewModelScope.launch {
+            clearStoredSession(notice)
+            busy = false
+        }
+    }
+
+    private suspend fun clearStoredSession(notice: String) {
+        val removed = withContext(Dispatchers.IO) { runCatching { store.clear() }.isSuccess }
         message = if (removed) notice else "Oturum kapatıldı. Güvenli depolama temizlenemedi."
     }
 
@@ -196,4 +227,8 @@ internal class RemoteAccountViewModel(application: Application) : AndroidViewMod
     }
 
     private class RegistrationProof(val email: String, val value: String, val expiresAt: Long)
+
+    private companion object {
+        const val SESSION_EXPIRED = "Oturumun süresi doldu. Yeniden giriş yap."
+    }
 }

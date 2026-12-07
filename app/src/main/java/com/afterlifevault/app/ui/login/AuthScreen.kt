@@ -17,7 +17,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.afterlifevault.app.BuildConfig
 import com.afterlifevault.app.R
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
@@ -40,9 +39,10 @@ enum class AuthRoute {
 // ============================================================
 
 @Composable
-fun AuthCoordinator(
+internal fun AuthCoordinator(
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = viewModel(),
+    remoteAccount: RemoteAccountViewModel? = null,
 
     // Şifre doğru olduğunda MainActivity'ye haber verir.
     onAuthenticated: () -> Unit = {}
@@ -119,7 +119,7 @@ fun AuthCoordinator(
                         onInviteClick = {
                             currentRoute = AuthRoute.InviteCode
                         },
-                        onRemoteAccountClick = if (BuildConfig.API_BASE_URL.isNotBlank()) {
+                        onRemoteAccountClick = if (remoteAccount != null) {
                             { currentRoute = AuthRoute.RemoteAccount }
                         } else {
                             null
@@ -206,7 +206,12 @@ fun AuthCoordinator(
                 }
 
                 AuthRoute.RemoteAccount -> {
-                    RemoteAccountScreen(onBack = { currentRoute = AuthRoute.Welcome })
+                    if (remoteAccount != null) {
+                        RemoteAccountScreen(
+                            onBack = { currentRoute = AuthRoute.Welcome },
+                            account = remoteAccount,
+                        )
+                    }
                 }
             }
         }

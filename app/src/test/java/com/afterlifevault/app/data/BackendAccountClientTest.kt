@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -56,8 +57,32 @@ class BackendAccountClientTest {
 
         val session = client.login(email, password)
         assertEquals(email, session.email)
+        assertEquals(client.origin, session.origin)
         assertEquals(900_000L, session.remainingMillis(1_000L))
         assertEquals(0L, session.remainingMillis(901_001L))
+    }
+
+    @Test
+    fun normalizesHttpsHostAndDefaultPortButKeepsNonDefaultPorts() {
+        val expected = normalizeBackendOrigin(origin)
+        assertEquals(expected, normalizeBackendOrigin(" HTTPS://AUTH.EXAMPLE.INVALID:443/ "))
+        assertFalse(expected == normalizeBackendOrigin("$origin:8443/"))
+        assertThrows(IllegalArgumentException::class.java) {
+            normalizeBackendOrigin("http://auth.example.invalid")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            normalizeBackendOrigin("https://user@auth.example.invalid")
+        }
+    }
+
+    @Test
+    fun activeSessionRequiresMatchingOriginAndTimeBeforeExpiration() {
+        val expected = normalizeBackendOrigin(origin)
+        val session = BackendSession("synthetic-token", email, 901_000L, expected)
+        assertTrue(session.isActiveFor(normalizeBackendOrigin("$origin:443/"), 900_999L))
+        assertFalse(session.isActiveFor(normalizeBackendOrigin("$origin:8443"), 900_999L))
+        assertFalse(session.isActiveFor(expected, 901_000L))
+        assertFalse(BackendSession("", email, 901_000L, expected).isActiveFor(expected, 900_999L))
     }
 
     @Test
