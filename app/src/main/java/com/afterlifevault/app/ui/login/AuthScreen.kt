@@ -45,7 +45,8 @@ internal fun AuthCoordinator(
     remoteAccount: RemoteAccountViewModel? = null,
 
     // Şifre doğru olduğunda MainActivity'ye haber verir.
-    onAuthenticated: () -> Unit = {}
+    onAuthenticated: () -> Unit = {},
+    onRemoteAccountVisibilityChanged: (Boolean) -> Unit = {},
 ) {
 
     // Kullanıcının daha önce profil oluşturup oluşturmadığını dinler.
@@ -120,7 +121,10 @@ internal fun AuthCoordinator(
                             currentRoute = AuthRoute.InviteCode
                         },
                         onRemoteAccountClick = if (remoteAccount != null) {
-                            { currentRoute = AuthRoute.RemoteAccount }
+                            {
+                                onRemoteAccountVisibilityChanged(true)
+                                currentRoute = AuthRoute.RemoteAccount
+                            }
                         } else {
                             null
                         },
@@ -208,7 +212,10 @@ internal fun AuthCoordinator(
                 AuthRoute.RemoteAccount -> {
                     if (remoteAccount != null) {
                         RemoteAccountScreen(
-                            onBack = { currentRoute = AuthRoute.Welcome },
+                            onBack = {
+                                onRemoteAccountVisibilityChanged(false)
+                                currentRoute = AuthRoute.Welcome
+                            },
                             account = remoteAccount,
                         )
                     }

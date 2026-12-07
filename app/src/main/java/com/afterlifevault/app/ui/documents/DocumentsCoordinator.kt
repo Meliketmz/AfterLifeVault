@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.documents
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,8 @@ private enum class DocumentsDestination {
 @Composable
 fun DocumentsCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     // =========================================================
@@ -53,7 +55,7 @@ fun DocumentsCoordinator(
     var currentDestination by remember {
 
         mutableStateOf(
-            DocumentsDestination.LIST
+            if (startCreating) DocumentsDestination.FORM else DocumentsDestination.LIST
         )
     }
 
@@ -113,16 +115,17 @@ fun DocumentsCoordinator(
 
         DocumentsDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             DocumentsScreen(
 
                 documents =
                     appState.documents,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 // =============================================
@@ -179,25 +182,26 @@ fun DocumentsCoordinator(
                 document != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedDocumentId =
+                        null
+
+
+                    isEditingDocument =
+                        false
+
+
+                    currentDestination =
+                        DocumentsDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 DocumentDetailScreen(
 
                     document =
                         document,
 
 
-                    onBackClick = {
-
-                        selectedDocumentId =
-                            null
-
-
-                        isEditingDocument =
-                            false
-
-
-                        currentDestination =
-                            DocumentsDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     // =========================================
@@ -275,6 +279,30 @@ fun DocumentsCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditingDocument &&
+                    selectedDocument != null
+                ) {
+
+                    currentDestination =
+                        DocumentsDestination.DETAIL
+
+                } else {
+
+                    selectedDocumentId =
+                        null
+
+
+                    isEditingDocument =
+                        false
+
+
+                    currentDestination =
+                        DocumentsDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             DocumentFormScreen(
 
                 existingDocument =
@@ -285,30 +313,7 @@ fun DocumentsCoordinator(
                 // GERİ
                 // =============================================
 
-                onBackClick = {
-
-                    if (
-                        isEditingDocument &&
-                        selectedDocument != null
-                    ) {
-
-                        currentDestination =
-                            DocumentsDestination.DETAIL
-
-                    } else {
-
-                        selectedDocumentId =
-                            null
-
-
-                        isEditingDocument =
-                            false
-
-
-                        currentDestination =
-                            DocumentsDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 // =============================================

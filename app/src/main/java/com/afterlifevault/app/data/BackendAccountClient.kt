@@ -16,6 +16,7 @@ internal class BackendSession(
     val email: String,
     val expiresAtMillis: Long,
     val origin: URI,
+    val name: String? = null,
 ) {
     fun remainingMillis(now: Long = System.currentTimeMillis()): Long =
         if (expiresAtMillis <= now) 0 else expiresAtMillis - now
@@ -73,27 +74,41 @@ internal class BackendAccountClient(
         )
         val expiresIn = response.getInt("expires_in")
         val token = response.getString("access_token")
-        if (expiresIn !in 1..900 || token.isBlank() || response.getString("token_type") != "bearer") {
+        val user = response.getJSONObject("user")
+        val emailAddress = user.getString("email")
+        if (expiresIn !in 1..900 || token.isBlank() || emailAddress.isBlank() ||
+            response.getString("token_type") != "bearer"
+        ) {
             throw JSONException("Geçersiz oturum yanıtı.")
         }
         return BackendSession(
-            token, response.getJSONObject("user").getString("email"),
+            token, emailAddress,
             startedAt + expiresIn * 1_000L, origin,
+            user.optString("name").takeUnless { user.isNull("name") || it.isBlank() },
         )
+    }
+
+    suspend fun checkSession(session: BackendSession): Unit = withContext(Dispatchers.IO) {
+        require(session.origin == origin)
+        val connection = connect("/api/recipients")
+        try {
+            connection.requestMethod = "GET"
+            connection.useCaches = false
+            connection.setRequestProperty("Authorization", "Bearer " + session.token)
+            val statusCode = connection.responseCode
+            if (statusCode != 200) throw AccountHttpException(statusCode)
+        } finally {
+            connection.disconnect()
+        }
     }
 
     private suspend fun post(path: String, expectedStatus: Int, payload: JSONObject): JSONObject =
         withContext(Dispatchers.IO) {
-            val connection = openConnection(origin.resolve(path).toURL())
+            val connection = connect(path)
             try {
                 connection.requestMethod = "POST"
-                connection.connectTimeout = 5_000
-                connection.readTimeout = 15_000
-                connection.instanceFollowRedirects = false
-                connection.useCaches = false
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.setRequestProperty("Accept", "application/json")
                 val body = payload.toString().toByteArray(Charsets.UTF_8)
                 connection.setFixedLengthStreamingMode(body.size)
                 connection.outputStream.use { it.write(body) }
@@ -104,6 +119,14 @@ internal class BackendAccountClient(
                 connection.disconnect()
             }
         }
+
+    private fun connect(path: String) = openConnection(origin.resolve(path).toURL()).apply {
+        connectTimeout = 5_000
+        readTimeout = 15_000
+        instanceFollowRedirects = false
+        useCaches = false
+        setRequestProperty("Accept", "application/json")
+    }
 
     private companion object {
         const val AUTH = "/api/auth"

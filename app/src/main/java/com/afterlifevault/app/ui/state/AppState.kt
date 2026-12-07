@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.afterlifevault.app.ui.activitycontrol.ActivityControlSettings
 import com.afterlifevault.app.ui.activitycontrol.createInitialActivityControlSettings
 import com.afterlifevault.app.ui.deadmansswitch.DeadMansSwitchPhase
@@ -29,14 +30,17 @@ import com.afterlifevault.app.ui.vault.VaultItemUiModel
 import com.afterlifevault.app.ui.vault.demoVaultItems
 
 
-class AppState {
+class AppState(private val includeDemoData: Boolean = true) {
+    private inline fun <T> demoList(seed: SnapshotStateList<T>.() -> Unit): SnapshotStateList<T> =
+        mutableStateListOf<T>().apply { if (includeDemoData) seed() }
+
 
     // =========================================================
     // TÜM EMANETLER
     // =========================================================
 
     val vaultItems =
-        mutableStateListOf<VaultItemUiModel>().apply {
+        demoList<VaultItemUiModel> {
 
             addAll(
                 demoVaultItems
@@ -119,7 +123,7 @@ class AppState {
     // =========================================================
 
     val documents =
-        mutableStateListOf<DocumentItem>().apply {
+        demoList<DocumentItem> {
 
             add(
                 DocumentItem(
@@ -269,7 +273,7 @@ class AppState {
     // =========================================================
 
     val financialItems =
-        mutableStateListOf<FinancialItem>().apply {
+        demoList<FinancialItem> {
 
             add(
                 FinancialItem(
@@ -324,7 +328,7 @@ class AppState {
     // =========================================================
 
     val digitalAccounts =
-        mutableStateListOf<DigitalAccountItem>().apply {
+        demoList<DigitalAccountItem> {
 
             add(
                 DigitalAccountItem(
@@ -389,7 +393,7 @@ class AppState {
     // =========================================================
 
     val subscriptions =
-        mutableStateListOf<SubscriptionItem>().apply {
+        demoList<SubscriptionItem> {
 
             add(
                 SubscriptionItem(
@@ -420,7 +424,7 @@ class AppState {
     // =========================================================
 
     val insuranceItems =
-        mutableStateListOf<InsuranceItem>().apply {
+        demoList<InsuranceItem> {
 
             add(
                 InsuranceItem(
@@ -477,7 +481,7 @@ class AppState {
     // =========================================================
 
     val lastWishes =
-        mutableStateListOf<LastWishItem>().apply {
+        demoList<LastWishItem> {
 
             add(
                 LastWishItem(
@@ -520,7 +524,7 @@ class AppState {
     // =========================================================
 
     val mediaItems =
-        mutableStateListOf<MediaItem>().apply {
+        demoList<MediaItem> {
 
             add(
                 MediaItem(
@@ -605,7 +609,7 @@ class AppState {
     // =========================================================
 
     val otherItems =
-        mutableStateListOf<OtherItem>().apply {
+        demoList<OtherItem> {
 
             add(
                 OtherItem(
@@ -699,7 +703,7 @@ class AppState {
     // =========================================================
 
     val trustedContacts =
-        mutableStateListOf<TrustedContactItem>().apply {
+        demoList<TrustedContactItem> {
 
             add(
                 TrustedContactItem(
@@ -1970,10 +1974,5 @@ private fun OtherItem.toVaultItemUiModel():
 // =============================================================
 
 @Composable
-fun rememberAppState(): AppState {
-
-    return remember {
-
-        AppState()
-    }
-}
+fun rememberAppState(includeDemoData: Boolean = true): AppState =
+    remember(includeDemoData) { AppState(includeDemoData) }

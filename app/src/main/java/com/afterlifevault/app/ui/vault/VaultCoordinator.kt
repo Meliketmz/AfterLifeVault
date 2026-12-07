@@ -20,44 +20,34 @@ import com.afterlifevault.app.ui.subscriptions.SubscriptionsCoordinator
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 
 
-private enum class VaultDestination {
-
-    VAULT,
-
-    LAST_WISHES,
-
-    MESSAGES,
-
-    MEDIA,
-
-    DOCUMENTS,
-
-    FINANCIAL,
-
-    DIGITAL_ACCOUNTS,
-
-    SUBSCRIPTIONS,
-
-    INSURANCE,
-
-    OTHER
+internal enum class VaultCategory(val id: String, val title: String) {
+    LAST_WISHES("last_wishes", "Son İstekler"),
+    MESSAGES("messages", "Özel Mesajlar"),
+    MEDIA("media", "Fotoğraf ve Video"),
+    DOCUMENTS("documents", "Belgeler"),
+    FINANCIAL("financial", "Finansal Bilgiler"),
+    DIGITAL_ACCOUNTS("digital_accounts", "Dijital Hesaplar"),
+    SUBSCRIPTIONS("subscriptions", "Abonelikler"),
+    INSURANCE("insurance", "Sigorta"),
+    OTHER("other", "Diğer"),
 }
 
 
 @Composable
-fun VaultCoordinator(
+internal fun VaultCoordinator(
     appState: AppState,
+    initialCategory: VaultCategory? = null,
     onHomeClick: () -> Unit = {},
     onAddVaultItemClick: () -> Unit = {},
     onTrustedContactsClick: () -> Unit = {},
     onProfileClick: () -> Unit = {}
 ) {
 
-    var currentDestination by remember {
-
-        mutableStateOf(
-            VaultDestination.VAULT
-        )
+    var currentDestination by remember { mutableStateOf(initialCategory) }
+    var startCreating by remember { mutableStateOf(initialCategory != null) }
+    val showOverview = {
+        currentDestination = null
+        startCreating = false
     }
 
 
@@ -69,7 +59,7 @@ fun VaultCoordinator(
         // KASAM
         // =====================================================
 
-        VaultDestination.VAULT -> {
+        null -> {
 
             val lastWishCount =
                 appState.lastWishes.size
@@ -158,7 +148,7 @@ fun VaultCoordinator(
                 onVaultClick = {
 
                     currentDestination =
-                        VaultDestination.VAULT
+                        null
                 },
 
 
@@ -175,73 +165,8 @@ fun VaultCoordinator(
 
 
                 onModuleClick = { moduleId ->
-
-                    when (
-                        moduleId
-                    ) {
-
-                        "last_wishes" -> {
-
-                            currentDestination =
-                                VaultDestination.LAST_WISHES
-                        }
-
-
-                        "messages" -> {
-
-                            currentDestination =
-                                VaultDestination.MESSAGES
-                        }
-
-
-                        "media" -> {
-
-                            currentDestination =
-                                VaultDestination.MEDIA
-                        }
-
-
-                        "documents" -> {
-
-                            currentDestination =
-                                VaultDestination.DOCUMENTS
-                        }
-
-
-                        "financial" -> {
-
-                            currentDestination =
-                                VaultDestination.FINANCIAL
-                        }
-
-
-                        "digital_accounts" -> {
-
-                            currentDestination =
-                                VaultDestination.DIGITAL_ACCOUNTS
-                        }
-
-
-                        "subscriptions" -> {
-
-                            currentDestination =
-                                VaultDestination.SUBSCRIPTIONS
-                        }
-
-
-                        "insurance" -> {
-
-                            currentDestination =
-                                VaultDestination.INSURANCE
-                        }
-
-
-                        "other" -> {
-
-                            currentDestination =
-                                VaultDestination.OTHER
-                        }
-                    }
+                    startCreating = false
+                    currentDestination = VaultCategory.entries.firstOrNull { it.id == moduleId }
                 }
             )
         }
@@ -251,18 +176,15 @@ fun VaultCoordinator(
         // SON İSTEKLER
         // =====================================================
 
-        VaultDestination.LAST_WISHES -> {
+        VaultCategory.LAST_WISHES -> {
 
             LastWishesCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -271,18 +193,15 @@ fun VaultCoordinator(
         // MESAJLAR
         // =====================================================
 
-        VaultDestination.MESSAGES -> {
+        VaultCategory.MESSAGES -> {
 
             MessagesCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -291,18 +210,15 @@ fun VaultCoordinator(
         // FOTOĞRAF / VİDEO
         // =====================================================
 
-        VaultDestination.MEDIA -> {
+        VaultCategory.MEDIA -> {
 
             MediaCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -311,18 +227,15 @@ fun VaultCoordinator(
         // BELGELER
         // =====================================================
 
-        VaultDestination.DOCUMENTS -> {
+        VaultCategory.DOCUMENTS -> {
 
             DocumentsCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -331,18 +244,15 @@ fun VaultCoordinator(
         // FİNANSAL BİLGİLER
         // =====================================================
 
-        VaultDestination.FINANCIAL -> {
+        VaultCategory.FINANCIAL -> {
 
             FinancialCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -351,18 +261,15 @@ fun VaultCoordinator(
         // DİJİTAL HESAPLAR
         // =====================================================
 
-        VaultDestination.DIGITAL_ACCOUNTS -> {
+        VaultCategory.DIGITAL_ACCOUNTS -> {
 
             DigitalAccountsCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -371,18 +278,15 @@ fun VaultCoordinator(
         // ABONELİKLER
         // =====================================================
 
-        VaultDestination.SUBSCRIPTIONS -> {
+        VaultCategory.SUBSCRIPTIONS -> {
 
             SubscriptionsCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -391,18 +295,15 @@ fun VaultCoordinator(
         // SİGORTA
         // =====================================================
 
-        VaultDestination.INSURANCE -> {
+        VaultCategory.INSURANCE -> {
 
             InsuranceCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
 
@@ -411,18 +312,15 @@ fun VaultCoordinator(
         // DİĞER
         // =====================================================
 
-        VaultDestination.OTHER -> {
+        VaultCategory.OTHER -> {
 
             OtherCoordinator(
 
                 appState =
                     appState,
 
-                onBackToVault = {
-
-                    currentDestination =
-                        VaultDestination.VAULT
-                }
+                onBackToVault = showOverview,
+                startCreating = startCreating
             )
         }
     }

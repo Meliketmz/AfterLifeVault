@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.insurance
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +36,14 @@ private enum class InsuranceDestination {
 @Composable
 fun InsuranceCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     var currentDestination by remember {
 
         mutableStateOf(
-            InsuranceDestination.LIST
+            if (startCreating) InsuranceDestination.FORM else InsuranceDestination.LIST
         )
     }
 
@@ -97,16 +99,17 @@ fun InsuranceCoordinator(
 
         InsuranceDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             InsuranceScreen(
 
                 insuranceItems =
                     appState.insuranceItems,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onAddClick = {
@@ -155,25 +158,26 @@ fun InsuranceCoordinator(
                 insurance != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedInsuranceId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        InsuranceDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 InsuranceDetailScreen(
 
                     insurance =
                         insurance,
 
 
-                    onBackClick = {
-
-                        selectedInsuranceId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            InsuranceDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = {
@@ -243,36 +247,37 @@ fun InsuranceCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditing &&
+                    selectedInsurance != null
+                ) {
+
+                    currentDestination =
+                        InsuranceDestination.DETAIL
+
+                } else {
+
+                    selectedInsuranceId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        InsuranceDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             InsuranceFormScreen(
 
                 existingInsurance =
                     insuranceBeingEdited,
 
 
-                onBackClick = {
-
-                    if (
-                        isEditing &&
-                        selectedInsurance != null
-                    ) {
-
-                        currentDestination =
-                            InsuranceDestination.DETAIL
-
-                    } else {
-
-                        selectedInsuranceId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            InsuranceDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

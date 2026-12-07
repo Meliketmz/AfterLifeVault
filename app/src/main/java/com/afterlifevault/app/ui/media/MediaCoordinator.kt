@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.media
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +36,14 @@ private enum class MediaDestination {
 @Composable
 fun MediaCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     var currentDestination by remember {
 
         mutableStateOf(
-            MediaDestination.LIST
+            if (startCreating) MediaDestination.FORM else MediaDestination.LIST
         )
     }
 
@@ -101,16 +103,17 @@ fun MediaCoordinator(
 
         MediaDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             MediaScreen(
 
                 mediaItems =
                     appState.mediaItems,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onAddMediaClick = {
@@ -159,25 +162,26 @@ fun MediaCoordinator(
                 mediaItem != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedMediaId =
+                        null
+
+
+                    isEditingMedia =
+                        false
+
+
+                    currentDestination =
+                        MediaDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 MediaDetailScreen(
 
                     mediaItem =
                         mediaItem,
 
 
-                    onBackClick = {
-
-                        selectedMediaId =
-                            null
-
-
-                        isEditingMedia =
-                            false
-
-
-                        currentDestination =
-                            MediaDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = {
@@ -247,36 +251,37 @@ fun MediaCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditingMedia &&
+                    selectedMedia != null
+                ) {
+
+                    currentDestination =
+                        MediaDestination.DETAIL
+
+                } else {
+
+                    selectedMediaId =
+                        null
+
+
+                    isEditingMedia =
+                        false
+
+
+                    currentDestination =
+                        MediaDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             MediaFormScreen(
 
                 existingMedia =
                     mediaBeingEdited,
 
 
-                onBackClick = {
-
-                    if (
-                        isEditingMedia &&
-                        selectedMedia != null
-                    ) {
-
-                        currentDestination =
-                            MediaDestination.DETAIL
-
-                    } else {
-
-                        selectedMediaId =
-                            null
-
-
-                        isEditingMedia =
-                            false
-
-
-                        currentDestination =
-                            MediaDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

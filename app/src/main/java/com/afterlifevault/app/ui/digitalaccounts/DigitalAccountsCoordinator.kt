@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.digitalaccounts
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +36,8 @@ private enum class DigitalAccountsDestination {
 @Composable
 fun DigitalAccountsCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     // =========================================================
@@ -45,7 +47,7 @@ fun DigitalAccountsCoordinator(
     var currentDestination by remember {
 
         mutableStateOf(
-            DigitalAccountsDestination.LIST
+            if (startCreating) DigitalAccountsDestination.FORM else DigitalAccountsDestination.LIST
         )
     }
 
@@ -105,16 +107,17 @@ fun DigitalAccountsCoordinator(
 
         DigitalAccountsDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             DigitalAccountsScreen(
 
                 accounts =
                     appState.digitalAccounts,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onAddClick = {
@@ -163,25 +166,26 @@ fun DigitalAccountsCoordinator(
                 account != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedAccountId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        DigitalAccountsDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 DigitalAccountDetailScreen(
 
                     account =
                         account,
 
 
-                    onBackClick = {
-
-                        selectedAccountId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            DigitalAccountsDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = {
@@ -251,36 +255,37 @@ fun DigitalAccountsCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditing &&
+                    selectedAccount != null
+                ) {
+
+                    currentDestination =
+                        DigitalAccountsDestination.DETAIL
+
+                } else {
+
+                    selectedAccountId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        DigitalAccountsDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             DigitalAccountFormScreen(
 
                 existingAccount =
                     accountBeingEdited,
 
 
-                onBackClick = {
-
-                    if (
-                        isEditing &&
-                        selectedAccount != null
-                    ) {
-
-                        currentDestination =
-                            DigitalAccountsDestination.DETAIL
-
-                    } else {
-
-                        selectedAccountId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            DigitalAccountsDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

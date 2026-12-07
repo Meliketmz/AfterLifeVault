@@ -51,15 +51,39 @@ class BackendAccountClientTest {
     @Test
     fun usesServerLifetimeForLocalSessionExpiration() = runBlocking {
         val connection = FakeConnection(200, """
-            {"access_token":"test-token","token_type":"bearer","expires_in":900,"user":{"email":"$email"}}
+            {"access_token":"test-token","token_type":"bearer","expires_in":900,"user":{"email":"$email","name":"Test User"}}
         """.trimIndent())
         val client = BackendAccountClient(origin, openConnection = { connection }, nowMillis = { 1_000L })
 
         val session = client.login(email, password)
         assertEquals(email, session.email)
+        assertEquals("Test User", session.name)
         assertEquals(client.origin, session.origin)
         assertEquals(900_000L, session.remainingMillis(1_000L))
         assertEquals(0L, session.remainingMillis(901_001L))
+    }
+
+    @Test
+    fun validatesSessionOnlyAtItsOriginAndPropagatesUnauthorized() = runBlocking {
+        val connection = FakeConnection(401, "{}")
+        val paths = mutableListOf<String>()
+        val client = BackendAccountClient(origin, openConnection = {
+            paths += it.path
+            connection
+        })
+        val session = BackendSession("synthetic-token", email, 900_000L, client.origin)
+        val foreign = BackendSession("synthetic-token", email, 900_000L, normalizeBackendOrigin("$origin:8443"))
+        assertTrue(runCatching { client.checkSession(foreign) }.exceptionOrNull() is IllegalArgumentException)
+        assertTrue(paths.isEmpty())
+
+        val rejected = runCatching { client.checkSession(session) }.exceptionOrNull() as AccountHttpException
+        assertEquals(401, rejected.statusCode)
+        assertEquals(listOf("/api/recipients"), paths)
+        assertEquals("GET", connection.requestMethod)
+        assertTrue(connection.getRequestProperty("Authorization") == "Bearer ${session.token}")
+        assertFalse(connection.useCaches)
+        assertFalse(connection.instanceFollowRedirects)
+        assertTrue(connection.disconnected)
     }
 
     @Test

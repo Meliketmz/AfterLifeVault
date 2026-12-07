@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afterlifevault.app.ui.components.AppBackground
+import com.afterlifevault.app.ui.components.VaultEmptyState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import com.afterlifevault.app.ui.theme.VaultPrimary
 import com.afterlifevault.app.ui.theme.VaultSurface
@@ -39,7 +40,7 @@ import com.afterlifevault.app.ui.theme.VaultSurface
 @Composable
 fun AllVaultItemsScreen(
     modifier: Modifier = Modifier,
-    items: List<VaultItemUiModel> = demoVaultItems,
+    items: List<VaultItemUiModel> = emptyList(),
     onBackClick: () -> Unit = {},
     onVaultItemClick: (String) -> Unit = {}
 ) {
@@ -139,7 +140,9 @@ fun AllVaultItemsScreen(
             // TÜM EMANETLER LİSTESİ
             // =====================================================
 
-            LazyColumn(
+            if (items.isEmpty()) {
+                VaultEmptyState("Henüz emanet yok", "Yeni Emanet ile ilk kaydını oluşturabilirsin.")
+            } else LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
@@ -282,7 +285,7 @@ private fun VaultListCard(
 }
 
 
-private fun badgeColorForType(
+internal fun badgeColorForType(
     type: String
 ): Color {
 

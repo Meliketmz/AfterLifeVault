@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.messages
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +59,8 @@ private enum class MessagesDestination {
 @Composable
 fun MessagesCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     // =========================================================
@@ -86,7 +88,7 @@ fun MessagesCoordinator(
     var currentDestination by remember {
 
         mutableStateOf(
-            MessagesDestination.LIST
+            if (startCreating) MessagesDestination.FORM else MessagesDestination.LIST
         )
     }
 
@@ -130,16 +132,17 @@ fun MessagesCoordinator(
 
         MessagesDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             MessagesScreen(
 
                 messages =
                     messages,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onMessageClick = { messageId ->
@@ -176,17 +179,18 @@ fun MessagesCoordinator(
                 selectedMessage != null
             ) {
 
+                val goBack: () -> Unit = {
+                    currentDestination =
+                        MessagesDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 MessageDetailScreen(
 
                     message =
                         selectedMessage,
 
 
-                    onBackClick = {
-
-                        currentDestination =
-                            MessagesDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = { messageId ->
@@ -243,27 +247,28 @@ fun MessagesCoordinator(
 
         MessagesDestination.FORM -> {
 
+            val goBack: () -> Unit = {
+                currentDestination =
+
+                    if (
+                        selectedMessageId != null
+                    ) {
+
+                        MessagesDestination.DETAIL
+
+                    } else {
+
+                        MessagesDestination.LIST
+                    }
+            }
+            BackHandler(onBack = goBack)
             MessageFormScreen(
 
                 message =
                     selectedMessage,
 
 
-                onBackClick = {
-
-                    currentDestination =
-
-                        if (
-                            selectedMessageId != null
-                        ) {
-
-                            MessagesDestination.DETAIL
-
-                        } else {
-
-                            MessagesDestination.LIST
-                        }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

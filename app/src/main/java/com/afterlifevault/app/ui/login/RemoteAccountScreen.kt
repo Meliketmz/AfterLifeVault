@@ -74,6 +74,11 @@ internal fun RemoteAccountScreen(
                         TextButton(onClick = account::showCodeRequest, enabled = enabled) {
                             Text("Hesap oluştur", color = VaultPrimary)
                         }
+                        if (account.canRetrySession) {
+                            TextButton(onClick = account::retrySession, enabled = enabled) {
+                                Text("Oturumu yeniden kontrol et", color = VaultPrimary)
+                            }
+                        }
                     }
                     RemoteAccountStep.RequestCode -> {
                         var email by remember { mutableStateOf(account.email) }

@@ -22,7 +22,7 @@ class BackendSessionStoreTest {
     private val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val origin = normalizeBackendOrigin("https://auth.example.invalid")
     private val token = "synthetic-jwt-keystore-test"
-    private val session = BackendSession(token, "demo@example.invalid", 901_000L, origin)
+    private val session = BackendSession(token, "demo@example.invalid", 901_000L, origin, name = "Test User")
 
     @Test
     fun encryptsAndClearsSessionUsingRealAndroidKeystore() {
@@ -31,12 +31,14 @@ class BackendSessionStoreTest {
             val bytes = file.readBytes()
             assertFalse(bytes.toString(Charsets.ISO_8859_1).contains(token))
             assertFalse(bytes.toString(Charsets.ISO_8859_1).contains(origin.toASCIIString()))
+            assertFalse(bytes.toString(Charsets.ISO_8859_1).contains("Test User"))
 
             val equivalent = normalizeBackendOrigin("HTTPS://AUTH.EXAMPLE.INVALID:443/")
             val restored = BackendSessionStore(context, equivalent, name).read()
             assertTrue(restored?.token == token)
             assertEquals(901_000L, restored?.expiresAtMillis)
             assertEquals(origin, restored?.origin)
+            assertEquals(session.name, restored?.name)
 
             store.clear()
             assertNull(store.read())

@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.financial
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +36,14 @@ private enum class FinancialDestination {
 @Composable
 fun FinancialCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     var currentDestination by remember {
 
         mutableStateOf(
-            FinancialDestination.LIST
+            if (startCreating) FinancialDestination.FORM else FinancialDestination.LIST
         )
     }
 
@@ -97,16 +99,17 @@ fun FinancialCoordinator(
 
         FinancialDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             FinancialScreen(
 
                 financialItems =
                     appState.financialItems,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onAddClick = {
@@ -155,25 +158,26 @@ fun FinancialCoordinator(
                 item != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedFinancialItemId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        FinancialDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 FinancialDetailScreen(
 
                     item =
                         item,
 
 
-                    onBackClick = {
-
-                        selectedFinancialItemId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            FinancialDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = {
@@ -243,36 +247,37 @@ fun FinancialCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditing &&
+                    selectedFinancialItem != null
+                ) {
+
+                    currentDestination =
+                        FinancialDestination.DETAIL
+
+                } else {
+
+                    selectedFinancialItemId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        FinancialDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             FinancialFormScreen(
 
                 existingItem =
                     itemBeingEdited,
 
 
-                onBackClick = {
-
-                    if (
-                        isEditing &&
-                        selectedFinancialItem != null
-                    ) {
-
-                        currentDestination =
-                            FinancialDestination.DETAIL
-
-                    } else {
-
-                        selectedFinancialItemId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            FinancialDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

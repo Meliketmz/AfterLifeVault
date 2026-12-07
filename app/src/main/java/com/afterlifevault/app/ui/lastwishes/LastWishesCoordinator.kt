@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.lastwishes
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +36,14 @@ private enum class LastWishesDestination {
 @Composable
 fun LastWishesCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     var currentDestination by remember {
 
         mutableStateOf(
-            LastWishesDestination.LIST
+            if (startCreating) LastWishesDestination.FORM else LastWishesDestination.LIST
         )
     }
 
@@ -89,16 +91,17 @@ fun LastWishesCoordinator(
 
         LastWishesDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             LastWishesScreen(
 
                 lastWishes =
                     appState.lastWishes,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onLastWishClick = { lastWishId ->
@@ -135,17 +138,18 @@ fun LastWishesCoordinator(
                 selectedLastWish != null
             ) {
 
+                val goBack: () -> Unit = {
+                    currentDestination =
+                        LastWishesDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 LastWishDetailScreen(
 
                     lastWish =
                         selectedLastWish,
 
 
-                    onBackClick = {
-
-                        currentDestination =
-                            LastWishesDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = { lastWishId ->
@@ -193,27 +197,28 @@ fun LastWishesCoordinator(
 
         LastWishesDestination.FORM -> {
 
+            val goBack: () -> Unit = {
+                currentDestination =
+
+                    if (
+                        selectedLastWishId != null
+                    ) {
+
+                        LastWishesDestination.DETAIL
+
+                    } else {
+
+                        LastWishesDestination.LIST
+                    }
+            }
+            BackHandler(onBack = goBack)
             LastWishFormScreen(
 
                 lastWish =
                     selectedLastWish,
 
 
-                onBackClick = {
-
-                    currentDestination =
-
-                        if (
-                            selectedLastWishId != null
-                        ) {
-
-                            LastWishesDestination.DETAIL
-
-                        } else {
-
-                            LastWishesDestination.LIST
-                        }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

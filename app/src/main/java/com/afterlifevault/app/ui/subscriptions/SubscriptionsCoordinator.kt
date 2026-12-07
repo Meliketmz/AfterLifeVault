@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.subscriptions
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +36,14 @@ private enum class SubscriptionsDestination {
 @Composable
 fun SubscriptionsCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     var currentDestination by remember {
 
         mutableStateOf(
-            SubscriptionsDestination.LIST
+            if (startCreating) SubscriptionsDestination.FORM else SubscriptionsDestination.LIST
         )
     }
 
@@ -97,16 +99,17 @@ fun SubscriptionsCoordinator(
 
         SubscriptionsDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             SubscriptionsScreen(
 
                 subscriptions =
                     appState.subscriptions,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onAddClick = {
@@ -155,25 +158,26 @@ fun SubscriptionsCoordinator(
                 subscription != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedSubscriptionId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        SubscriptionsDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 SubscriptionDetailScreen(
 
                     subscription =
                         subscription,
 
 
-                    onBackClick = {
-
-                        selectedSubscriptionId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            SubscriptionsDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = {
@@ -243,36 +247,37 @@ fun SubscriptionsCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditing &&
+                    selectedSubscription != null
+                ) {
+
+                    currentDestination =
+                        SubscriptionsDestination.DETAIL
+
+                } else {
+
+                    selectedSubscriptionId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        SubscriptionsDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             SubscriptionFormScreen(
 
                 existingSubscription =
                     subscriptionBeingEdited,
 
 
-                onBackClick = {
-
-                    if (
-                        isEditing &&
-                        selectedSubscription != null
-                    ) {
-
-                        currentDestination =
-                            SubscriptionsDestination.DETAIL
-
-                    } else {
-
-                        selectedSubscriptionId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            SubscriptionsDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.trustedcontacts
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -184,6 +185,19 @@ fun TrustedContactsCoordinator(
                 contact != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedVaultItemId =
+                        null
+
+
+                    selectedContact =
+                        null
+
+
+                    currentDestination =
+                        TrustedContactsDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 TrustedContactDetailScreen(
 
                     contact =
@@ -196,19 +210,7 @@ fun TrustedContactsCoordinator(
                         appState.vaultItems,
 
 
-                    onBackClick = {
-
-                        selectedVaultItemId =
-                            null
-
-
-                        selectedContact =
-                            null
-
-
-                        currentDestination =
-                            TrustedContactsDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = {
@@ -292,6 +294,30 @@ fun TrustedContactsCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditing &&
+                    selectedContact != null
+                ) {
+
+                    currentDestination =
+                        TrustedContactsDestination.DETAIL
+
+                } else {
+
+                    selectedContact =
+                        null
+
+
+                    selectedVaultItemId =
+                        null
+
+
+                    currentDestination =
+                        TrustedContactsDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             TrustedContactFormScreen(
 
                 existingContact =
@@ -304,30 +330,7 @@ fun TrustedContactsCoordinator(
                     appState.vaultItems,
 
 
-                onBackClick = {
-
-                    if (
-                        isEditing &&
-                        selectedContact != null
-                    ) {
-
-                        currentDestination =
-                            TrustedContactsDestination.DETAIL
-
-                    } else {
-
-                        selectedContact =
-                            null
-
-
-                        selectedVaultItemId =
-                            null
-
-
-                        currentDestination =
-                            TrustedContactsDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {
@@ -474,6 +477,15 @@ fun TrustedContactsCoordinator(
                 selectedVaultItem != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedVaultItemId =
+                        null
+
+
+                    currentDestination =
+                        TrustedContactsDestination.DETAIL
+                }
+                BackHandler(onBack = goBack)
                 VaultItemDetailScreen(
 
                     item =
@@ -482,15 +494,7 @@ fun TrustedContactsCoordinator(
 
                     // Geri basıldığında yine seçili
                     // vekilin detayına dön.
-                    onBackClick = {
-
-                        selectedVaultItemId =
-                            null
-
-
-                        currentDestination =
-                            TrustedContactsDestination.DETAIL
-                    }
+                    onBackClick = goBack
                 )
 
             } else {

@@ -26,20 +26,33 @@ internal enum class RemoteAccountStep {
     Login, RequestCode, ConfirmCode, Register
 }
 
+internal data class ServerAccountProfile(val name: String?, val email: String, val expiresAtMillis: Long)
+
 internal class RemoteAccountViewModel(
     application: Application,
     private val api: BackendAccountClient,
     private val store: BackendSessionStore = BackendSessionStore(application, api.origin),
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val checkSession: suspend (BackendSession) -> Unit = api::checkSession,
 ) : AndroidViewModel(application) {
     constructor(application: Application) : this(application, BackendAccountClient(BuildConfig.API_BASE_URL))
 
     private var proof: RegistrationProof? = null
     private var expiryJob: Job? = null
+    private var verificationJob: Job? = null
     private var session by mutableStateOf<BackendSession?>(null)
+    private var pendingSession by mutableStateOf<BackendSession?>(null)
+
+    val accountProfile: ServerAccountProfile?
+        get() = session?.takeIf { it.isActiveFor(api.origin, nowMillis()) }
+            ?.let { ServerAccountProfile(it.name, it.email, it.expiresAtMillis) }
 
     val signedInEmail: String?
-        get() = session?.takeIf { it.isActiveFor(api.origin, nowMillis()) }?.email
+        get() = accountProfile?.email
+    val canRetrySession: Boolean get() = pendingSession != null
+
+    var restoringSession by mutableStateOf(true)
+        private set
 
     var step by mutableStateOf(RemoteAccountStep.Login)
         private set
@@ -59,14 +72,16 @@ internal class RemoteAccountViewModel(
                 }
             }
             if (saved != null) {
-                if (saved.isActiveFor(api.origin, nowMillis())) {
-                    showSession(saved)
-                } else {
-                    clearStoredSession(SESSION_EXPIRED)
-                }
+                restoreSession(saved)
             }
             busy = false
+            restoringSession = false
         }
+    }
+
+    fun retrySession() {
+        val saved = pendingSession ?: return
+        perform { restoreSession(saved) }
     }
 
     fun showLogin() {
@@ -139,6 +154,7 @@ internal class RemoteAccountViewModel(
         val saved = withContext(Dispatchers.IO) { runCatching { store.save(session) }.isSuccess }
         if (saved) {
             proof = null
+            pendingSession = null
             showSession(session)
         } else {
             message = "Oturum cihazda güvenli biçimde saklanamadı. Yeniden giriş yap."
@@ -152,8 +168,51 @@ internal class RemoteAccountViewModel(
 
     fun onForeground() {
         val current = session ?: return
-        if (!current.isActiveFor(api.origin, nowMillis())) closeSession(SESSION_EXPIRED)
+        if (!current.isActiveFor(api.origin, nowMillis())) {
+            closeSession(SESSION_EXPIRED)
+            return
+        }
+        if (verificationJob?.isActive == true) return
+        verificationJob = viewModelScope.launch {
+            try {
+                checkSession(current)
+            } catch (error: AccountHttpException) {
+                if (session === current && error.isUnauthorized()) closeSession(SESSION_EXPIRED)
+            } catch (_: IOException) {
+                // Oturumun yerel son kullanma süresi çevrimdışıyken de uygulanır.
+            }
+        }
     }
+
+    private suspend fun restoreSession(saved: BackendSession) {
+        if (!saved.isActiveFor(api.origin, nowMillis())) {
+            pendingSession = null
+            clearStoredSession(SESSION_EXPIRED)
+            return
+        }
+        try {
+            checkSession(saved)
+            pendingSession = null
+            if (saved.isActiveFor(api.origin, nowMillis())) showSession(saved)
+            else clearStoredSession(SESSION_EXPIRED)
+        } catch (error: AccountHttpException) {
+            if (error.isUnauthorized()) {
+                pendingSession = null
+                clearStoredSession(SESSION_EXPIRED)
+            } else {
+                showSessionRetry(saved)
+            }
+        } catch (_: IOException) {
+            showSessionRetry(saved)
+        }
+    }
+
+    private fun showSessionRetry(saved: BackendSession) {
+        pendingSession = saved
+        message = "Kayıtlı oturum doğrulanamadı. Bağlantıyı kontrol edip yeniden dene."
+    }
+
+    private fun AccountHttpException.isUnauthorized() = statusCode == 401 || statusCode == 403
 
     private fun perform(
         onHttpError: (Int) -> String = ::serverError,
@@ -202,6 +261,8 @@ internal class RemoteAccountViewModel(
         if (session == null) return
         // Disk temizliği sürerken eski oturumun arayüzde görünmesini engelle.
         session = null
+        verificationJob?.cancel()
+        verificationJob = null
         expiryJob?.cancel()
         expiryJob = null
         step = RemoteAccountStep.Login

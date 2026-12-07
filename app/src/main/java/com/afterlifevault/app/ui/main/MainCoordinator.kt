@@ -1,500 +1,161 @@
 package com.afterlifevault.app.ui.main
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.afterlifevault.app.ui.activitycontrol.ActivityControlScreen
 import com.afterlifevault.app.ui.activitycontrol.calculateDaysUntilNextActivityCheck
 import com.afterlifevault.app.ui.deadmansswitch.DeadMansSwitchDemoScreen
 import com.afterlifevault.app.ui.home.HomeScreen
+import com.afterlifevault.app.ui.login.ServerAccountProfile
+import com.afterlifevault.app.ui.profile.ProfileScreen
+import com.afterlifevault.app.ui.state.AppState
 import com.afterlifevault.app.ui.state.rememberAppState
-import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
+import com.afterlifevault.app.ui.theme.VaultOnBackground
+import com.afterlifevault.app.ui.theme.VaultSurface
 import com.afterlifevault.app.ui.trustedcontacts.TrustedContactVerification
 import com.afterlifevault.app.ui.trustedcontacts.TrustedContactsCoordinator
 import com.afterlifevault.app.ui.vault.AllVaultItemsScreen
+import com.afterlifevault.app.ui.vault.VaultCategory
 import com.afterlifevault.app.ui.vault.VaultCoordinator
 import com.afterlifevault.app.ui.vault.VaultItemDetailScreen
 
-
-// =============================================================
-// ANA UYGULAMA EKRANLARI
-// =============================================================
-
-private enum class MainDestination {
-
-    HOME,
-
-    VAULT,
-
-    TRUSTED_CONTACTS,
-
-    ALL_VAULT_ITEMS,
-
-    VAULT_ITEM_DETAIL,
-
-    ACTIVITY_CONTROL,
-
-    DEAD_MANS_SWITCH_DEMO
-}
-
-
-// =============================================================
-// ANA UYGULAMA COORDINATOR
-// =============================================================
-
 @Composable
-fun MainCoordinator(
-    onAddVaultItemClick: () -> Unit = {},
-    onTrustedContactsClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+internal fun MainCoordinator(
+    onSignOut: () -> Unit,
+    account: ServerAccountProfile? = null,
+    demoName: String? = null,
+    appState: AppState = rememberAppState(includeDemoData = account == null),
 ) {
+    var navigation by remember { mutableStateOf(MainNavigation()) }
+    var pickingCategory by remember { mutableStateOf(false) }
 
-    // =========================================================
-    // ORTAK STATE
-    // =========================================================
+    val goHome = { navigation = navigation.go(MainDestination.HOME) }
+    val goVault = { navigation = navigation.go(MainDestination.VAULT) }
+    val goContacts = { navigation = navigation.go(MainDestination.TRUSTED_CONTACTS) }
+    val goProfile = { navigation = navigation.go(MainDestination.PROFILE) }
+    val addItem = { pickingCategory = true }
+    val goBack = { navigation = navigation.back() }
+    val openItem = { id: String -> navigation = navigation.openItem(id) }
 
-    val appState =
-        rememberAppState()
+    BackHandler(enabled = navigation.destination != MainDestination.HOME && !pickingCategory, onBack = goBack)
 
-
-    // =========================================================
-    // EKRAN
-    // =========================================================
-
-    var currentDestination by remember {
-
-        mutableStateOf(
-            MainDestination.HOME
+    when (navigation.destination) {
+        MainDestination.HOME -> HomeScreen(
+            userName = if (account == null) demoName else account.name,
+            recentVaultItems = appState.vaultItems.take(10),
+            showDemoActivity = account == null,
+            activityDaysUntilNextCheck = calculateDaysUntilNextActivityCheck(appState.activityControlSettings),
+            vaultItemCount = appState.vaultItems.size,
+            trustedContactCount = appState.trustedContacts.size,
+            onActivityControlClick = { navigation = navigation.go(MainDestination.ACTIVITY_CONTROL) },
+            onMarkActiveClick = appState::markUserActive,
+            onVaultClick = goVault,
+            onTrustedContactsClick = goContacts,
+            onViewAllVaultItemsClick = { navigation = navigation.go(MainDestination.ALL_VAULT_ITEMS) },
+            onVaultItemClick = openItem,
+            onHomeClick = goHome,
+            onAddVaultItemClick = addItem,
+            onProfileClick = goProfile,
         )
-    }
-
-
-    // =========================================================
-    // SEÇİLEN EMANET
-    // =========================================================
-
-    var selectedVaultItemId by remember {
-
-        mutableStateOf<String?>(
-            null
-        )
-    }
-
-
-    // =========================================================
-    // EMANET DETAYINDAN DÖNÜLECEK EKRAN
-    // =========================================================
-
-    var vaultDetailBackDestination by remember {
-
-        mutableStateOf(
-            MainDestination.HOME
-        )
-    }
-
-
-    // =========================================================
-    // EKRAN YÖNETİMİ
-    // =========================================================
-
-    when (
-        currentDestination
-    ) {
-
-        // =====================================================
-        // ANA SAYFA
-        // =====================================================
-
-        MainDestination.HOME -> {
-
-            val daysUntilNextActivityCheck =
-
-                calculateDaysUntilNextActivityCheck(
-                    appState.activityControlSettings
-                )
-
-
-            HomeScreen(
-
-                activityDaysUntilNextCheck =
-                    daysUntilNextActivityCheck,
-
-                vaultItemCount =
-                    appState.vaultItems.size,
-
-                trustedContactCount =
-                    appState.trustedContacts.size,
-
-
-                onActivityControlClick = {
-
-                    currentDestination =
-                        MainDestination.ACTIVITY_CONTROL
-                },
-
-
-                onMarkActiveClick = {
-
-                    appState.markUserActive()
-                },
-
-
-                onVaultClick = {
-
-                    currentDestination =
-                        MainDestination.VAULT
-                },
-
-
-                onTrustedContactsClick = {
-
-                    currentDestination =
-                        MainDestination.TRUSTED_CONTACTS
-                },
-
-
-                onViewAllVaultItemsClick = {
-
-                    currentDestination =
-                        MainDestination.ALL_VAULT_ITEMS
-                },
-
-
-                onVaultItemClick = { vaultItemId ->
-
-                    selectedVaultItemId =
-                        vaultItemId
-
-
-                    vaultDetailBackDestination =
-                        MainDestination.HOME
-
-
-                    currentDestination =
-                        MainDestination.VAULT_ITEM_DETAIL
-                },
-
-
-                onHomeClick = {
-
-                    currentDestination =
-                        MainDestination.HOME
-                },
-
-
-                onAddVaultItemClick =
-                    onAddVaultItemClick,
-
-
-                onProfileClick =
-                    onProfileClick
-            )
-        }
-
-
-        // =====================================================
-        // KASAM
-        // =====================================================
-
-        MainDestination.VAULT -> {
-
+        MainDestination.VAULT -> key(navigation.creationRevision) {
             VaultCoordinator(
-
-                appState =
-                    appState,
-
-
-                onHomeClick = {
-
-                    currentDestination =
-                        MainDestination.HOME
-                },
-
-
-                onAddVaultItemClick =
-                    onAddVaultItemClick,
-
-
-                onTrustedContactsClick = {
-
-                    currentDestination =
-                        MainDestination.TRUSTED_CONTACTS
-                },
-
-
-                onProfileClick =
-                    onProfileClick
+                appState = appState,
+                initialCategory = navigation.creationCategory,
+                onHomeClick = goHome,
+                onAddVaultItemClick = addItem,
+                onTrustedContactsClick = goContacts,
+                onProfileClick = goProfile,
             )
         }
-
-
-        // =====================================================
-        // VEKİLLER
-        // =====================================================
-
-        MainDestination.TRUSTED_CONTACTS -> {
-
-            TrustedContactsCoordinator(
-
-                appState =
-                    appState,
-
-
-                onHomeClick = {
-
-                    currentDestination =
-                        MainDestination.HOME
-                },
-
-
-                onVaultClick = {
-
-                    currentDestination =
-                        MainDestination.VAULT
-                },
-
-
-                onAddVaultItemClick =
-                    onAddVaultItemClick,
-
-
-                onProfileClick =
-                    onProfileClick
-            )
-        }
-
-
-        // =====================================================
-        // TÜM EMANETLER
-        // =====================================================
-
-        MainDestination.ALL_VAULT_ITEMS -> {
-
-            AllVaultItemsScreen(
-
-                onBackClick = {
-
-                    currentDestination =
-                        MainDestination.HOME
-                },
-
-
-                onVaultItemClick = { vaultItemId ->
-
-                    selectedVaultItemId =
-                        vaultItemId
-
-
-                    vaultDetailBackDestination =
-                        MainDestination.ALL_VAULT_ITEMS
-
-
-                    currentDestination =
-                        MainDestination.VAULT_ITEM_DETAIL
-                }
-            )
-        }
-
-
-        // =====================================================
-        // EMANET DETAYI
-        // =====================================================
-
+        MainDestination.TRUSTED_CONTACTS -> TrustedContactsCoordinator(
+            appState = appState,
+            onHomeClick = goHome,
+            onVaultClick = goVault,
+            onAddVaultItemClick = addItem,
+            onProfileClick = goProfile,
+        )
+        MainDestination.PROFILE -> ProfileScreen(account, demoName, goHome, onSignOut)
+        MainDestination.ALL_VAULT_ITEMS -> AllVaultItemsScreen(
+            items = appState.vaultItems,
+            onBackClick = goBack,
+            onVaultItemClick = openItem,
+        )
         MainDestination.VAULT_ITEM_DETAIL -> {
-
-            val selectedVaultItem =
-
-                selectedVaultItemId?.let { id ->
-
-                    appState.vaultItems
-                        .firstOrNull { vaultItem ->
-
-                            vaultItem.id ==
-                                    id
-                        }
-                }
-
-
-            if (
-                selectedVaultItem != null
-            ) {
-
-                VaultItemDetailScreen(
-
-                    item =
-                        selectedVaultItem,
-
-
-                    onBackClick = {
-
-                        currentDestination =
-                            vaultDetailBackDestination
-                    }
-                )
-
+            val item = appState.vaultItems.firstOrNull { it.id == navigation.selectedItemId }
+            if (item == null) {
+                LaunchedEffect(navigation.selectedItemId) { goBack() }
             } else {
-
-                currentDestination =
-                    MainDestination.HOME
+                VaultItemDetailScreen(item, onBackClick = goBack)
             }
         }
+        MainDestination.ACTIVITY_CONTROL -> ActivityControlScreen(
+            settings = appState.activityControlSettings,
+            verifiedTrustedContactCount = appState.trustedContacts.count {
+                it.verificationStatus == TrustedContactVerification.VERIFIED
+            },
+            totalTrustedContactCount = appState.trustedContacts.size,
+            onBackClick = goBack,
+            onMarkActiveClick = appState::markUserActive,
+            onDemoModeClick = { navigation = navigation.go(MainDestination.DEAD_MANS_SWITCH_DEMO) },
+            onSaveClick = {
+                appState.updateActivityControlSettings(it)
+                goHome()
+            },
+        )
+        MainDestination.DEAD_MANS_SWITCH_DEMO -> DeadMansSwitchDemoScreen(
+            settings = appState.activityControlSettings,
+            state = appState.deadMansSwitchState,
+            totalTrustedContactCount = appState.trustedContacts.size,
+            onBackClick = goBack,
+            onRefreshClick = { appState.refreshDeadMansSwitch() },
+            onSimulatePhase = { appState.simulateDeadMansSwitchPhase(it) },
+            onAddApprovalClick = appState::addDemoTrustedContactApproval,
+            onResetClick = appState::resetDeadMansSwitchDemo,
+        )
+    }
 
-
-        // =====================================================
-        // AKTİFLİK KONTROLÜ
-        // =====================================================
-
-        MainDestination.ACTIVITY_CONTROL -> {
-
-            val verifiedTrustedContactCount =
-
-                appState.trustedContacts.count { contact ->
-
-                    contact.verificationStatus ==
-                            TrustedContactVerification.VERIFIED
-                }
-
-
-            ActivityControlScreen(
-
-                settings =
-                    appState.activityControlSettings,
-
-
-                verifiedTrustedContactCount =
-                    verifiedTrustedContactCount,
-
-
-                totalTrustedContactCount =
-                    appState.trustedContacts.size,
-
-
-                onBackClick = {
-
-                    currentDestination =
-                        MainDestination.HOME
-                },
-
-
-                onMarkActiveClick = {
-
-                    appState.markUserActive()
-                },
-
-
-                onDemoModeClick = {
-
-                    currentDestination =
-                        MainDestination.DEAD_MANS_SWITCH_DEMO
-                },
-
-
-                onSaveClick = { updatedSettings ->
-
-                    appState.updateActivityControlSettings(
-                        updatedSettings
-                    )
-
-
-                    currentDestination =
-                        MainDestination.HOME
-                }
-            )
-        }
-
-
-        // =====================================================
-        // DEAD MAN'S SWITCH - DEMO MODE
-        // =====================================================
-
-        MainDestination.DEAD_MANS_SWITCH_DEMO -> {
-
-            DeadMansSwitchDemoScreen(
-
-                settings =
-                    appState.activityControlSettings,
-
-
-                state =
-                    appState.deadMansSwitchState,
-
-
-                totalTrustedContactCount =
-                    appState.trustedContacts.size,
-
-
-                // Demo ekranından geri dönünce
-                // Aktiflik Kontrolü ekranına dön.
-                onBackClick = {
-
-                    currentDestination =
-                        MainDestination.ACTIVITY_CONTROL
-                },
-
-
-                // Gerçek tarih/süre değerlerine göre
-                // durumu yeniden hesapla.
-                onRefreshClick = {
-
-                    appState.refreshDeadMansSwitch()
-                },
-
-
-                // ACTIVE / REMINDER / WAITING /
-                // TRUSTEE_APPROVAL simülasyonu.
-                onSimulatePhase = { phase ->
-
-                    appState.simulateDeadMansSwitchPhase(
-                        phase
-                    )
-                },
-
-
-                // Demo vekil onayı.
-                onAddApprovalClick = {
-
-                    appState.addDemoTrustedContactApproval()
-                },
-
-
-                // Tüm demo sürecini başa al.
-                onResetClick = {
-
-                    appState.resetDeadMansSwitchDemo()
-                }
-            )
+    if (pickingCategory) {
+        VaultCategorySheet(onDismiss = { pickingCategory = false }) { category ->
+            pickingCategory = false
+            navigation = navigation.createItem(category)
         }
     }
 }
 
-
-// =============================================================
-// PREVIEW
-// =============================================================
-
-@Preview(
-    name = "Main App Demo",
-    showBackground = true,
-    showSystemUi = true
-)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainCoordinatorPreview() {
-
-    AfterLifeVaultTheme {
-
-        MainCoordinator(
-
-            onAddVaultItemClick =
-                {},
-
-            onTrustedContactsClick =
-                {},
-
-            onProfileClick =
-                {}
-        )
+private fun VaultCategorySheet(
+    onDismiss: () -> Unit,
+    onSelect: (VaultCategory) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = VaultSurface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            Text("Yeni emanet kategorisi", color = VaultOnBackground)
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                items(VaultCategory.entries, key = { it.id }) { category ->
+                    TextButton(onClick = { onSelect(category) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(category.title)
+                    }
+                }
+            }
+        }
     }
 }

@@ -1,5 +1,6 @@
 package com.afterlifevault.app.ui.other
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,13 +36,14 @@ private enum class OtherDestination {
 @Composable
 fun OtherCoordinator(
     appState: AppState,
-    onBackToVault: () -> Unit = {}
+    onBackToVault: () -> Unit = {},
+    startCreating: Boolean = false,
 ) {
 
     var currentDestination by remember {
 
         mutableStateOf(
-            OtherDestination.LIST
+            if (startCreating) OtherDestination.FORM else OtherDestination.LIST
         )
     }
 
@@ -97,16 +99,17 @@ fun OtherCoordinator(
 
         OtherDestination.LIST -> {
 
+            val goBack: () -> Unit = {
+                onBackToVault()
+            }
+            BackHandler(onBack = goBack)
             OtherScreen(
 
                 otherItems =
                     appState.otherItems,
 
 
-                onBackClick = {
-
-                    onBackToVault()
-                },
+                onBackClick = goBack,
 
 
                 onAddClick = {
@@ -155,25 +158,26 @@ fun OtherCoordinator(
                 item != null
             ) {
 
+                val goBack: () -> Unit = {
+                    selectedItemId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        OtherDestination.LIST
+                }
+                BackHandler(onBack = goBack)
                 OtherDetailScreen(
 
                     item =
                         item,
 
 
-                    onBackClick = {
-
-                        selectedItemId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            OtherDestination.LIST
-                    },
+                    onBackClick = goBack,
 
 
                     onEditClick = {
@@ -243,36 +247,37 @@ fun OtherCoordinator(
                 }
 
 
+            val goBack: () -> Unit = {
+                if (
+                    isEditing &&
+                    selectedItem != null
+                ) {
+
+                    currentDestination =
+                        OtherDestination.DETAIL
+
+                } else {
+
+                    selectedItemId =
+                        null
+
+
+                    isEditing =
+                        false
+
+
+                    currentDestination =
+                        OtherDestination.LIST
+                }
+            }
+            BackHandler(onBack = goBack)
             OtherFormScreen(
 
                 existingItem =
                     itemBeingEdited,
 
 
-                onBackClick = {
-
-                    if (
-                        isEditing &&
-                        selectedItem != null
-                    ) {
-
-                        currentDestination =
-                            OtherDestination.DETAIL
-
-                    } else {
-
-                        selectedItemId =
-                            null
-
-
-                        isEditing =
-                            false
-
-
-                        currentDestination =
-                            OtherDestination.LIST
-                    }
-                },
+                onBackClick = goBack,
 
 
                 onSaveClick = {

@@ -44,7 +44,10 @@ internal class BackendSessionStore(
             clear()
             return null
         }
-        return BackendSession(json.getString("token"), json.getString("email"), json.getLong("expiresAt"), origin)
+        return BackendSession(
+            json.getString("token"), json.getString("email"), json.getLong("expiresAt"), origin,
+            json.optString("name").takeUnless { json.isNull("name") || it.isBlank() },
+        )
     }
 
     @Synchronized
@@ -57,6 +60,7 @@ internal class BackendSessionStore(
             .put("email", session.email)
             .put("expiresAt", session.expiresAtMillis)
             .put("origin", session.origin.toASCIIString())
+            .put("name", session.name)
         require(cipher.iv.size == IV_SIZE)
         val encrypted = cipher.iv + cipher.doFinal(json.toString().toByteArray(Charsets.UTF_8))
         val stream = file.startWrite()

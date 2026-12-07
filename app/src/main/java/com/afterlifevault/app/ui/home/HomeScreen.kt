@@ -2,6 +2,8 @@ package com.afterlifevault.app.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,24 +53,29 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.afterlifevault.app.ui.components.AppBackground
+import com.afterlifevault.app.ui.components.VaultEmptyState
 import com.afterlifevault.app.ui.theme.AfterLifeVaultTheme
 import com.afterlifevault.app.ui.theme.VaultDarkBg
 import com.afterlifevault.app.ui.theme.VaultPrimary
 import com.afterlifevault.app.ui.theme.VaultSurface
+import com.afterlifevault.app.ui.vault.VaultItemUiModel
+import com.afterlifevault.app.ui.vault.badgeColorForType
 
 
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    userName: String = "Melike",
+    userName: String? = null,
+    recentVaultItems: List<VaultItemUiModel> = emptyList(),
+    showDemoActivity: Boolean = true,
 
     // =========================================================
     // GERÇEK DASHBOARD VERİLERİ
     // =========================================================
 
-    activityDaysUntilNextCheck: Int = 24,
-    vaultItemCount: Int = 8,
-    trustedContactCount: Int = 2,
+    activityDaysUntilNextCheck: Int = 0,
+    vaultItemCount: Int = 0,
+    trustedContactCount: Int = 0,
 
     // =========================================================
     // AKTİFLİK KONTROLÜ
@@ -345,6 +352,7 @@ fun HomeScreen(
                     Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .verticalScroll(rememberScrollState())
                         .padding(
                             start = 16.dp,
                             end = 16.dp,
@@ -359,7 +367,7 @@ fun HomeScreen(
 
                 Text(
                     text =
-                        "İyi akşamlar,",
+                        if (userName.isNullOrBlank()) "Hoş geldin" else "İyi akşamlar,",
 
                     fontSize =
                         14.sp,
@@ -371,20 +379,25 @@ fun HomeScreen(
                 )
 
 
-                Text(
-                    text =
-                        userName,
+                if (!userName.isNullOrBlank()) {
+                    Text(
+                        text =
+                            userName,
 
-                    fontSize =
-                        23.sp,
+                        fontSize =
+                            23.sp,
 
-                    fontWeight =
-                        FontWeight.Bold,
+                        fontWeight =
+                            FontWeight.Bold,
 
-                    color =
-                        Color.White
-                )
+                        color =
+                            Color.White
+                    )
+                }
 
+                if (showDemoActivity) {
+                    Text("Yerel demo", color = VaultPrimary, fontSize = 12.sp)
+                }
 
                 Spacer(
                     modifier =
@@ -399,70 +412,135 @@ fun HomeScreen(
                 // ekranına gidilir.
                 // =====================================================
 
-                Card(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable {
-
-                                onActivityControlClick()
-                            },
-
-                    shape =
-                        RoundedCornerShape(20.dp),
-
-                    colors =
-                        CardDefaults.cardColors(
-                            containerColor =
-                                VaultSurface.copy(
-                                    alpha = 0.94f
-                                )
-                        )
-                ) {
-
-                    Column(
+                if (showDemoActivity) {
+                    Card(
                         modifier =
-                            Modifier.padding(15.dp)
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable {
+
+                                    onActivityControlClick()
+                                },
+
+                        shape =
+                            RoundedCornerShape(20.dp),
+
+                        colors =
+                            CardDefaults.cardColors(
+                                containerColor =
+                                    VaultSurface.copy(
+                                        alpha = 0.94f
+                                    )
+                            )
                     ) {
 
-                        Row(
-                            verticalAlignment =
-                                Alignment.CenterVertically
+                        Column(
+                            modifier =
+                                Modifier.padding(15.dp)
                         ) {
 
-                            Surface(
-                                modifier =
-                                    Modifier.size(44.dp),
-
-                                shape =
-                                    RoundedCornerShape(13.dp),
-
-                                color =
-                                    VaultPrimary.copy(
-                                        alpha = 0.15f
-                                    )
+                            Row(
+                                verticalAlignment =
+                                    Alignment.CenterVertically
                             ) {
 
-                                Box(
+                                Surface(
                                     modifier =
-                                        Modifier.fillMaxSize(),
+                                        Modifier.size(44.dp),
 
-                                    contentAlignment =
-                                        Alignment.Center
+                                    shape =
+                                        RoundedCornerShape(13.dp),
+
+                                    color =
+                                        VaultPrimary.copy(
+                                            alpha = 0.15f
+                                        )
                                 ) {
 
-                                    Icon(
-                                        imageVector =
-                                            Icons.Default.Lock,
-
-                                        contentDescription =
-                                            null,
-
-                                        tint =
-                                            VaultPrimary,
-
+                                    Box(
                                         modifier =
-                                            Modifier.size(24.dp)
+                                            Modifier.fillMaxSize(),
+
+                                        contentAlignment =
+                                            Alignment.Center
+                                    ) {
+
+                                        Icon(
+                                            imageVector =
+                                                Icons.Default.Lock,
+
+                                            contentDescription =
+                                                null,
+
+                                            tint =
+                                                VaultPrimary,
+
+                                            modifier =
+                                                Modifier.size(24.dp)
+                                        )
+                                    }
+                                }
+
+
+                                Spacer(
+                                    modifier =
+                                        Modifier.width(12.dp)
+                                )
+
+
+                                Column {
+
+                                    Text(
+                                        text =
+                                            "Kasanız Güvende",
+
+                                        fontSize =
+                                            16.sp,
+
+                                        fontWeight =
+                                            FontWeight.Bold,
+
+                                        color =
+                                            Color.White
+                                    )
+
+
+                                    Spacer(
+                                        modifier =
+                                            Modifier.height(2.dp)
+                                    )
+
+
+                                    Text(
+                                        text =
+                                            "Sonraki aktiflik kontrolü",
+
+                                        fontSize =
+                                            12.sp,
+
+                                        color =
+                                            Color.White.copy(
+                                                alpha = 0.65f
+                                            )
+                                    )
+
+
+                                    // =====================================
+                                    // ARTIK SABİT "24 GÜN" DEĞİL
+                                    // =====================================
+
+                                    Text(
+                                        text =
+                                            activityRemainingText,
+
+                                        fontSize =
+                                            14.sp,
+
+                                        fontWeight =
+                                            FontWeight.Bold,
+
+                                        color =
+                                            VaultPrimary
                                     )
                                 }
                             }
@@ -470,122 +548,65 @@ fun HomeScreen(
 
                             Spacer(
                                 modifier =
-                                    Modifier.width(12.dp)
+                                    Modifier.height(12.dp)
                             )
 
 
-                            Column {
+                            // =============================================
+                            // ŞİMDİ AKTİFİM
+                            // =============================================
+
+                            Button(
+                                onClick = {
+
+                                    onMarkActiveClick()
+                                },
+
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(46.dp),
+
+                                shape =
+                                    RoundedCornerShape(13.dp),
+
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor =
+                                            VaultPrimary,
+
+                                        contentColor =
+                                            VaultDarkBg
+                                    )
+                            ) {
 
                                 Text(
                                     text =
-                                        "Kasanız Güvende",
-
-                                    fontSize =
-                                        16.sp,
-
-                                    fontWeight =
-                                        FontWeight.Bold,
-
-                                    color =
-                                        Color.White
-                                )
-
-
-                                Spacer(
-                                    modifier =
-                                        Modifier.height(2.dp)
-                                )
-
-
-                                Text(
-                                    text =
-                                        "Sonraki aktiflik kontrolü",
-
-                                    fontSize =
-                                        12.sp,
-
-                                    color =
-                                        Color.White.copy(
-                                            alpha = 0.65f
-                                        )
-                                )
-
-
-                                // =====================================
-                                // ARTIK SABİT "24 GÜN" DEĞİL
-                                // =====================================
-
-                                Text(
-                                    text =
-                                        activityRemainingText,
+                                        "ŞİMDİ AKTİFİM",
 
                                     fontSize =
                                         14.sp,
 
                                     fontWeight =
-                                        FontWeight.Bold,
-
-                                    color =
-                                        VaultPrimary
+                                        FontWeight.Bold
                                 )
                             }
                         }
-
-
-                        Spacer(
-                            modifier =
-                                Modifier.height(12.dp)
-                        )
-
-
-                        // =============================================
-                        // ŞİMDİ AKTİFİM
-                        // =============================================
-
-                        Button(
-                            onClick = {
-
-                                onMarkActiveClick()
-                            },
-
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .height(46.dp),
-
-                            shape =
-                                RoundedCornerShape(13.dp),
-
-                            colors =
-                                ButtonDefaults.buttonColors(
-                                    containerColor =
-                                        VaultPrimary,
-
-                                    contentColor =
-                                        VaultDarkBg
-                                )
-                        ) {
-
-                            Text(
-                                text =
-                                    "ŞİMDİ AKTİFİM",
-
-                                fontSize =
-                                    14.sp,
-
-                                fontWeight =
-                                    FontWeight.Bold
-                            )
-                        }
                     }
+
+
+                    Spacer(
+                        modifier =
+                            Modifier.height(10.dp)
+                    )
+                } else {
+                    Text(
+                        "Bu oturumdaki emanet ve vekil taslakları yalnızca uygulama açıkken tutulur.",
+                        color = Color.White.copy(alpha = 0.82f),
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
                 }
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(10.dp)
-                )
-
 
                 // =====================================================
                 // EMANET / VEKİL İSTATİSTİKLERİ
@@ -697,10 +718,8 @@ fun HomeScreen(
                 // =====================================================
 
                 RecentVaultSection(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
+                    recentVaultItems = recentVaultItems,
 
                     onVaultItemClick =
                         onVaultItemClick
@@ -810,112 +829,23 @@ private fun StatCard(
 @Composable
 private fun RecentVaultSection(
     modifier: Modifier = Modifier,
-    onVaultItemClick: (String) -> Unit
+    recentVaultItems: List<VaultItemUiModel>,
+    onVaultItemClick: (String) -> Unit,
 ) {
-
-    val recentVaultItems = remember {
-
-        listOf(
-
-            RecentVaultUiItem(
-                id = "vault_1",
-                title = "Anneme Mektup",
-                type = "Özel Mesaj",
-                date = "12.09.2026",
-                shortLabel = "M",
-                badgeColor = Color(0xFF8B5CF6)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_2",
-                title = "Tapu Belgesi",
-                type = "Belge",
-                date = "05.08.2026",
-                shortLabel = "B",
-                badgeColor = Color(0xFF3B82F6)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_3",
-                title = "Sosyal Medya Talimatları",
-                type = "Dijital Hesap",
-                date = "20.07.2026",
-                shortLabel = "D",
-                badgeColor = Color(0xFFB45CE2)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_4",
-                title = "Sigorta Poliçesi",
-                type = "Sigorta",
-                date = "14.07.2026",
-                shortLabel = "S",
-                badgeColor = Color(0xFF14B8A6)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_5",
-                title = "Acil Durum Notu",
-                type = "Özel Not",
-                date = "02.07.2026",
-                shortLabel = "N",
-                badgeColor = Color(0xFFF59E0B)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_6",
-                title = "Kripto Talimatı",
-                type = "Finans",
-                date = "27.06.2026",
-                shortLabel = "K",
-                badgeColor = Color(0xFF10B981)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_7",
-                title = "Abonelik Listesi",
-                type = "Abonelik",
-                date = "18.06.2026",
-                shortLabel = "A",
-                badgeColor = Color(0xFFEC4899)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_8",
-                title = "Özel Video Mesajı",
-                type = "Video",
-                date = "10.06.2026",
-                shortLabel = "V",
-                badgeColor = Color(0xFF6366F1)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_9",
-                title = "Avukat İletişim Bilgisi",
-                type = "İletişim",
-                date = "01.06.2026",
-                shortLabel = "İ",
-                badgeColor = Color(0xFF0EA5E9)
-            ),
-
-            RecentVaultUiItem(
-                id = "vault_10",
-                title = "Banka Talimatı",
-                type = "Finans",
-                date = "25.05.2026",
-                shortLabel = "F",
-                badgeColor = Color(0xFF22C55E)
-            )
+    if (recentVaultItems.isEmpty()) {
+        VaultEmptyState(
+            title = "Henüz emanet yok",
+            description = "Yeni Emanet ile bir kayıt oluşturabilirsin.",
+            modifier = modifier,
         )
-            .take(10)
+        return
     }
-
 
     val listState =
         rememberLazyListState()
 
 
-    val scrollProgress by remember {
+    val scrollProgress by remember(listState, recentVaultItems.size) {
 
         derivedStateOf {
 
@@ -953,7 +883,7 @@ private fun RecentVaultSection(
 
     Box(
         modifier =
-            modifier
+            modifier.height(216.dp)
     ) {
 
         LazyColumn(
@@ -1020,7 +950,7 @@ private fun RecentVaultSection(
                             item.shortLabel,
 
                         badgeColor =
-                            item.badgeColor,
+                            badgeColorForType(item.type),
 
                         onClick =
                             onVaultItemClick
@@ -1274,15 +1204,6 @@ private fun RecentVaultItem(
 // =============================================================
 // SON EMANET UI MODELİ
 // =============================================================
-
-private data class RecentVaultUiItem(
-    val id: String,
-    val title: String,
-    val type: String,
-    val date: String,
-    val shortLabel: String,
-    val badgeColor: Color
-)
 
 
 // =============================================================
