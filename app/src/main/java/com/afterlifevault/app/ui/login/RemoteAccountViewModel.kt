@@ -166,6 +166,12 @@ internal class RemoteAccountViewModel(
         closeSession("Oturum kapatıldı.")
     }
 
+    fun activeVaultSession(): BackendSession? = session?.takeIf { it.isActiveFor(api.origin, nowMillis()) }
+
+    fun invalidateVaultSession(expected: BackendSession?) {
+        if (expected != null && session === expected) closeSession(SESSION_EXPIRED)
+    }
+
     fun onForeground() {
         val current = session ?: return
         if (!current.isActiveFor(api.origin, nowMillis())) {

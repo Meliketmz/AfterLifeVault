@@ -68,6 +68,7 @@ fun HomeScreen(
     userName: String? = null,
     recentVaultItems: List<VaultItemUiModel> = emptyList(),
     showDemoActivity: Boolean = true,
+    showRemoteTextVault: Boolean = false,
 
     // =========================================================
     // GERÇEK DASHBOARD VERİLERİ
@@ -601,7 +602,8 @@ fun HomeScreen(
                     )
                 } else {
                     Text(
-                        "Sunucuya emanet kaydetme kapalı. Anahtar kurtarma hazır olana kadar taslaklar yalnızca bu oturumda tutulur.",
+                        if (showRemoteTextVault) "Şifreli metin emanetlerini Kasam’dan açabilirsin."
+                        else "Sunucuya emanet kaydetme kapalı. Anahtar kurtarma hazır olana kadar taslaklar yalnızca bu oturumda tutulur.",
                         color = Color.White.copy(alpha = 0.82f),
                         fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 8.dp),
@@ -624,7 +626,7 @@ fun HomeScreen(
 
                     StatCard(
                         value =
-                            vaultItemCount.toString(),
+                            if (showRemoteTextVault) "Kasam" else vaultItemCount.toString(),
 
                         title =
                             "Emanet",
@@ -717,13 +719,17 @@ fun HomeScreen(
                 // SON EMANETLER
                 // =====================================================
 
-                RecentVaultSection(
-                    modifier = Modifier.fillMaxWidth(),
-                    recentVaultItems = recentVaultItems,
+                if (showRemoteTextVault) {
+                    VaultEmptyState("Şifreli metin kasası", "Emanetler kasa açıldığında gösterilir.")
+                } else {
+                    RecentVaultSection(
+                        modifier = Modifier.fillMaxWidth(),
+                        recentVaultItems = recentVaultItems,
 
-                    onVaultItemClick =
-                        onVaultItemClick
-                )
+                        onVaultItemClick =
+                            onVaultItemClick
+                    )
+                }
             }
         }
     }

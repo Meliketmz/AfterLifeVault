@@ -41,11 +41,14 @@ class EncryptedVaultRepositoryTest {
         assertEquals("Sentetik metin", value(repository.detail(item.id)).text)
         assertEquals(item.id, value(repository.list()).single().id)
         val first = VaultEnvelope.decode(server.records.getValue(item.id.toString()).getString("content"))
-        assertEquals("Güncel sentetik metin", value(repository.update(item.id, item.title, "Güncel sentetik metin")).text)
+        val updated = value(repository.update(item.id, item.title, "Güncel sentetik metin", item.revision))
+        assertEquals("Güncel sentetik metin", updated.text)
         val second = VaultEnvelope.decode(server.records.getValue(item.id.toString()).getString("content"))
         assertFalse(first.nonce.contentEquals(second.nonce))
         assertFalse(first.wrappedKey.contentEquals(second.wrappedKey))
-        value(repository.delete(item.id))
+        assertEquals(VaultFailure.CONFLICT, failure(repository.update(item.id, item.title, item.text, item.revision)))
+        assertEquals(VaultFailure.CONFLICT, failure(repository.delete(item.id, item.revision)))
+        value(repository.delete(item.id, updated.revision))
         assertEquals(VaultResult.Empty, finish(repository.list()))
         assertEquals(VaultFailure.NOT_FOUND, failure(repository.detail(item.id)))
     }
@@ -141,7 +144,11 @@ class EncryptedVaultRepositoryTest {
                             val body = JSONObject(raw)
                             assertEquals(setOf("content"), body.keys().asSequence().toSet())
                             val encrypted = VaultEnvelope.decode(body.getString("content"))
-                            if (requestMethod == "PUT") assertEquals(id, encrypted.recordId.toString())
+                            if (requestMethod == "PUT") {
+                                assertEquals(id, encrypted.recordId.toString())
+                                val old = records[id] ?: return 404
+                                if (getRequestProperty("If-Match") != vaultRevision(old.getString("content"))) return 412
+                            }
                             if (requestMethod == "POST" && records.containsKey(encrypted.recordId.toString())) return 409
                             val row = JSONObject().put("id", encrypted.recordId.toString())
                                 .put("owner_user_id", ownerId.toString()).put("content", encrypted.encode())
@@ -150,7 +157,12 @@ class EncryptedVaultRepositoryTest {
                             response = row.toString()
                             if (requestMethod == "POST") 201 else 200
                         }
-                        "DELETE" -> if (records.remove(id) == null) 404 else 204
+                        "DELETE" -> {
+                            val old = records[id] ?: return 404
+                            if (getRequestProperty("If-Match") != vaultRevision(old.getString("content"))) return 412
+                            records.remove(id)
+                            204
+                        }
                         else -> error("Unexpected method")
                     }
                 }

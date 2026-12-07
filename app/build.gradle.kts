@@ -39,9 +39,14 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "API_BASE_URL", apiBaseUrlField("afterlifeDevApiBaseUrl"))
+            buildConfigField(
+                "boolean", "VAULT_RECOVERY_TEST_ENABLED",
+                (providers.gradleProperty("afterlifeVaultRecoveryTestEnabled").orNull == "true").toString(),
+            )
         }
         release {
             buildConfigField("String", "API_BASE_URL", apiBaseUrlField("afterlifeReleaseApiBaseUrl"))
+            buildConfigField("boolean", "VAULT_RECOVERY_TEST_ENABLED", "false")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

@@ -13,7 +13,8 @@ import java.security.GeneralSecurityException
 import java.util.UUID
 import javax.crypto.SecretKey
 
-internal class VaultText(val id: UUID, val title: String, val text: String)
+internal class VaultText(val id: UUID, val title: String, val text: String, val revision: String)
+internal class VaultTextSummary(val id: UUID, val title: String)
 
 internal sealed interface VaultResult<out T> {
     data object Loading : VaultResult<Nothing>
@@ -27,7 +28,7 @@ internal enum class VaultFailure {
     NETWORK, TIMEOUT, INVALID_RESPONSE, CRYPTO, SERVER,
 }
 
-// Uygulama bu depoyu henüz oluşturmaz. Geçici sarma anahtarı yalnızca sentetik testlerden gelir.
+// Depo, açılmış kasanın hesap anahtarını yalnızca oturum süresince kullanır.
 internal class EncryptedVaultRepository(
     private val client: EncryptedVaultClient,
     private val ownerId: UUID,
@@ -40,8 +41,10 @@ internal class EncryptedVaultRepository(
         VaultResult.Success(open(client.create(session, seal(id, title, text))))
     }
 
-    fun list(): Flow<VaultResult<List<VaultText>>> = operation { session ->
-        val items = client.list(session).map(::open)
+    fun list(): Flow<VaultResult<List<VaultTextSummary>>> = operation { session ->
+        val items = client.list(session).map { envelope ->
+            openJson(envelope) { VaultTextSummary(envelope.recordId, it.getString("title")) }
+        }
         if (items.isEmpty()) VaultResult.Empty else VaultResult.Success(items)
     }
 
@@ -49,12 +52,12 @@ internal class EncryptedVaultRepository(
         VaultResult.Success(open(client.get(session, id)))
     }
 
-    fun update(id: UUID, title: String, text: String): Flow<VaultResult<VaultText>> = operation { session ->
-        VaultResult.Success(open(client.update(session, seal(id, title, text))))
+    fun update(id: UUID, title: String, text: String, revision: String): Flow<VaultResult<VaultText>> = operation { session ->
+        VaultResult.Success(open(client.update(session, seal(id, title, text), revision)))
     }
 
-    fun delete(id: UUID): Flow<VaultResult<Unit>> = operation { session ->
-        client.delete(session, id)
+    fun delete(id: UUID, revision: String): Flow<VaultResult<Unit>> = operation { session ->
+        client.delete(session, id, revision)
         VaultResult.Success(Unit)
     }
 
@@ -71,11 +74,14 @@ internal class EncryptedVaultRepository(
         }
     }
 
-    private fun open(envelope: VaultEnvelope): VaultText {
+    private fun open(envelope: VaultEnvelope): VaultText = openJson(envelope) {
+        VaultText(envelope.recordId, it.getString("title"), it.getString("text"), vaultRevision(envelope.encode()))
+    }
+
+    private fun <T> openJson(envelope: VaultEnvelope, project: (JSONObject) -> T): T {
         val plaintext = cipher.decrypt(ownerId, envelope, wrappingKey)
         return try {
-            val item = JSONObject(plaintext.toString(Charsets.UTF_8))
-            VaultText(envelope.recordId, item.getString("title"), item.getString("text"))
+            project(JSONObject(plaintext.toString(Charsets.UTF_8)))
         } finally {
             plaintext.fill(0)
         }
@@ -98,8 +104,8 @@ internal class EncryptedVaultRepository(
                 401 -> VaultFailure.SESSION_REQUIRED
                 403 -> VaultFailure.FORBIDDEN
                 404 -> VaultFailure.NOT_FOUND
-                409 -> VaultFailure.CONFLICT
-                422 -> VaultFailure.INVALID_RESPONSE
+                409, 412 -> VaultFailure.CONFLICT
+                422, 428 -> VaultFailure.INVALID_RESPONSE
                 else -> VaultFailure.SERVER
             })
         } catch (_: SocketTimeoutException) {
