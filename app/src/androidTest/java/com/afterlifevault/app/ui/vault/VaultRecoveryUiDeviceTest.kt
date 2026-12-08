@@ -136,7 +136,7 @@ class VaultRecoveryUiDeviceTest {
                 ui.click("Geri dön")
                 ui.click("Profil")
                 ui.click("Oturumu kapat")
-                ui.show("Dijital Kasamı Kullan")
+                ui.show("Giriş Yap")
             }
             val logoutDeadline = SystemClock.elapsedRealtime() + 5_000L
             while (store.read() != null && SystemClock.elapsedRealtime() < logoutDeadline) {

@@ -111,6 +111,40 @@ class RemoteAccountSessionLifecycleTest {
 
     @Test
     @SdkSuppress(minSdkVersion = 29)
+    fun welcomeOpensLoginRegistrationAndInvitationDirectly() {
+        assumeTrue(BuildConfig.API_BASE_URL.isNotBlank())
+        withActivityAndSession(0) { scenario, model, _, _ ->
+            awaitModel(scenario) { !model.busy }
+            awaitScreenElement(scenario, "Hesap Oluştur", click = true)
+            awaitScreenElement(scenario, "Hesabınızı oluşturmak için e-posta adresinizi doğrulayın.")
+            awaitScreenElement(scenario, "Doğrulama Kodu Gönder")
+            scenario.onActivity { assertEquals(RemoteAccountStep.RequestCode, model.step) }
+            awaitScreenElement(scenario, "Geri", click = true)
+            awaitScreenElement(scenario, "Davet / Erişim Kodum Var")
+
+            awaitScreenElement(scenario, "Hesap Oluştur", click = true)
+            awaitScreenElement(scenario, "Doğrulama Kodu Gönder")
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            awaitScreenElement(scenario, "Davet / Erişim Kodum Var")
+
+            awaitScreenElement(scenario, "Giriş Yap", click = true)
+            awaitScreenElement(scenario, "Parola")
+            scenario.onActivity { assertEquals(RemoteAccountStep.Login, model.step) }
+            awaitScreenElement(scenario, "Geri", click = true)
+            awaitScreenElement(scenario, "Davet / Erişim Kodum Var")
+
+            awaitScreenElement(scenario, "Giriş Yap", click = true)
+            awaitScreenElement(scenario, "Parola")
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            awaitScreenElement(scenario, "Davet / Erişim Kodum Var", click = true)
+            awaitScreenElement(scenario, "Davet Doğrulama")
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            awaitScreenElement(scenario, "Giriş Yap")
+        }
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 29)
     fun verifiedAccountShowsProfileAndSignsOutToWelcome() {
         assumeTrue(BuildConfig.API_BASE_URL.isNotBlank())
         withActivityAndSession(600_000) { scenario, model, store, _ ->
@@ -134,7 +168,7 @@ class RemoteAccountSessionLifecycleTest {
             awaitScreenElement(scenario, "Oturumu kapat", click = true)
             awaitModel(scenario) { !model.busy && model.accountProfile == null }
             assertNull(store.read())
-            awaitScreenElement(scenario, "Sunucu hesabı")
+            awaitScreenElement(scenario, "Giriş Yap")
         }
     }
 
@@ -206,7 +240,8 @@ class RemoteAccountSessionLifecycleTest {
                         node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true ||
                             node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
                     }.any { node ->
-                        !click || node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true
+                        !click || (!node.config.contains(SemanticsProperties.Disabled) &&
+                            node.config.getOrNull(SemanticsActions.OnClick)?.action?.invoke() == true)
                     }
             }
             if (found) return

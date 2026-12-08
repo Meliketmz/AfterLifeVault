@@ -12,8 +12,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -43,15 +47,17 @@ internal fun RemoteAccountScreen(
     BackHandler(onBack = onBack)
     val step = account.step
     val signedInEmail = account.signedInEmail
-    Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().imePadding()) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+            Modifier.align(Alignment.Center).fillMaxWidth().padding(top = 56.dp)
+                .verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 if (signedInEmail != null) "Sunucu oturumu açık" else when (step) {
-                    RemoteAccountStep.Login -> "Sunucu hesabına giriş"
-                    RemoteAccountStep.RequestCode, RemoteAccountStep.ConfirmCode -> "E-posta doğrulama"
+                    RemoteAccountStep.Login -> "Giriş Yap"
+                    RemoteAccountStep.RequestCode -> "Hesap Oluştur"
+                    RemoteAccountStep.ConfirmCode -> "E-posta doğrulama"
                     RemoteAccountStep.Register -> "Sunucu hesabı oluştur"
                 },
                 color = VaultPrimary,
@@ -68,11 +74,8 @@ internal fun RemoteAccountScreen(
                         var password by remember { mutableStateOf("") }
                         AccountField(email, { email = it }, "E-posta", KeyboardType.Email, enabled)
                         AccountField(password, { password = it }, "Parola", KeyboardType.Password, enabled)
-                        AccountButton("Giriş yap", enabled && email.isNotBlank() && password.length in 1..128) {
+                        AccountButton("Giriş Yap", enabled && email.isNotBlank() && password.length in 1..128) {
                             account.login(email, password)
-                        }
-                        TextButton(onClick = account::showCodeRequest, enabled = enabled) {
-                            Text("Hesap oluştur", color = VaultPrimary)
                         }
                         if (account.canRetrySession) {
                             TextButton(onClick = account::retrySession, enabled = enabled) {
@@ -81,11 +84,11 @@ internal fun RemoteAccountScreen(
                         }
                     }
                     RemoteAccountStep.RequestCode -> {
+                        Text("Hesabınızı oluşturmak için e-posta adresinizi doğrulayın.", color = VaultOnBackground)
                         var email by remember { mutableStateOf(account.email) }
                         AccountField(email, { email = it }, "E-posta", KeyboardType.Email, enabled)
-                        AccountButton("Kod gönder", enabled && email.isNotBlank()) { account.requestCode(email) }
-                        TextButton(onClick = account::showLogin, enabled = enabled) {
-                            Text("Girişe dön", color = VaultPrimary)
+                        AccountButton("Doğrulama Kodu Gönder", enabled && email.isNotBlank()) {
+                            account.requestCode(email)
                         }
                     }
                     RemoteAccountStep.ConfirmCode -> {
@@ -112,7 +115,12 @@ internal fun RemoteAccountScreen(
             }
             if (account.busy) Text("İşlem sürüyor…", color = VaultOnBackground)
             account.message?.let { Text(it, color = VaultOnBackground) }
-            TextButton(onClick = onBack) { Text("Karşılamaya dön", color = VaultPrimary) }
+        }
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 4.dp),
+        ) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Geri", tint = VaultPrimary)
         }
     }
 }

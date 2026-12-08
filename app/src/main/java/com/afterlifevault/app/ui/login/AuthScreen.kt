@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,9 +53,6 @@ internal fun AuthCoordinator(
     onAuthenticated: () -> Unit = {},
     onRemoteAccountVisibilityChanged: (Boolean) -> Unit = {},
 ) {
-
-    // Kullanıcının daha önce profil oluşturup oluşturmadığını dinler.
-    val hasProfile by viewModel.hasProfileState.collectAsState()
 
     // Auth içerisindeki aktif ekran.
     var currentRoute by remember {
@@ -109,31 +105,19 @@ internal fun AuthCoordinator(
 
                 AuthRoute.Welcome -> {
 
+                    fun openRemoteAccount(start: RemoteAccountViewModel.() -> Unit) {
+                        val account = remoteAccount ?: return
+                        if (account.busy) return
+                        account.start()
+                        onRemoteAccountVisibilityChanged(true)
+                        currentRoute = AuthRoute.RemoteAccount
+                    }
+
                     WelcomeSelectionScreen(
-
-                        onUseVaultClick = {
-
-                            if (hasProfile) {
-                                // Profil daha önce oluşturulmuşsa
-                                // doğrudan login ekranına gider.
-                                currentRoute = AuthRoute.Login
-                            } else {
-                                // Profil yoksa önce profil oluşturulur.
-                                currentRoute = AuthRoute.CreateProfile
-                            }
-                        },
-
-                        onInviteClick = {
-                            currentRoute = AuthRoute.InviteCode
-                        },
-                        onRemoteAccountClick = if (remoteAccount != null) {
-                            {
-                                onRemoteAccountVisibilityChanged(true)
-                                currentRoute = AuthRoute.RemoteAccount
-                            }
-                        } else {
-                            null
-                        },
+                        onLoginClick = { openRemoteAccount(RemoteAccountViewModel::showLogin) },
+                        onRegisterClick = { openRemoteAccount(RemoteAccountViewModel::showCodeRequest) },
+                        onInviteClick = { currentRoute = AuthRoute.InviteCode },
+                        accountActionsEnabled = remoteAccount?.busy == false,
                     )
                 }
 
