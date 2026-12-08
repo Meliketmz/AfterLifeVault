@@ -194,7 +194,7 @@ internal fun RemoteTextVaultScreen(
         window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         val oldAutofill = hostView.importantForAutofill
         hostView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        val oldContentCapture = if (Build.VERSION.SDK_INT >= 29) {
+        val oldContentCapture = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             hostView.importantForContentCapture.also {
                 hostView.importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
             }
@@ -218,7 +218,7 @@ internal fun RemoteTextVaultScreen(
             task?.cancel()
             if (!wasSecure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             hostView.importantForAutofill = oldAutofill
-            if (Build.VERSION.SDK_INT >= 29 && oldContentCapture != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && oldContentCapture != null) {
                 hostView.importantForContentCapture = oldContentCapture
             }
         }

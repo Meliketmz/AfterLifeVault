@@ -100,8 +100,8 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
         val secure = (window?.attributes?.flags?.and(WindowManager.LayoutParams.FLAG_SECURE) ?: 0) != 0
         val autofill = view.importantForAutofill
         view.importantForAutofill = android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        val capture = if (android.os.Build.VERSION.SDK_INT >= 29) view.importantForContentCapture else null
-        if (android.os.Build.VERSION.SDK_INT >= 29) {
+        val capture = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) view.importantForContentCapture else null
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             view.importantForContentCapture = android.view.View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
         }
         window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -131,7 +131,7 @@ internal fun RecipientReleaseScreen(client: RecipientReleaseClient, onBack: () -
             lifecycle.removeObserver(observer)
             if (!secure) window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
             view.importantForAutofill = autofill
-            if (android.os.Build.VERSION.SDK_INT >= 29 && capture != null) view.importantForContentCapture = capture
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && capture != null) view.importantForContentCapture = capture
         }
     }
     LaunchedEffect(grant) {
