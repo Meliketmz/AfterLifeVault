@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -1161,23 +1163,11 @@ private fun MediaAttachmentRow(
                 Alignment.CenterVertically
         ) {
 
-            Text(
-                text =
-                    if (
-                        MediaFileRules.isVideo(
-                            attachment.mimeType
-                        )
-                    ) {
-                        "V"
-                    } else {
-                        "F"
-                    },
-                fontSize =
-                    17.sp,
-                fontWeight =
-                    FontWeight.Bold,
-                color =
-                    VaultPrimary
+            val isVideo = MediaFileRules.isVideo(attachment.mimeType)
+            Icon(
+                if (isVideo) Icons.Default.Videocam else Icons.Default.Photo,
+                contentDescription = if (isVideo) "Video" else "Fotoğraf",
+                tint = VaultPrimary,
             )
 
 

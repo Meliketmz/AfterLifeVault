@@ -61,7 +61,9 @@ internal fun RemoteActivityControl(account: RemoteAccountViewModel, onBack: () -
     var error by remember(session) { mutableStateOf<String?>(null) }
     var notice by remember(session) { mutableStateOf<String?>(null) }
 
-    fun run(message: String? = null, request: suspend (BackendSession) -> ServerActivity) {
+    var unsupported by remember(session) { mutableStateOf(false) }
+
+    fun run(message: String? = null, probe: Boolean = false, request: suspend (BackendSession) -> ServerActivity) {
         if (busy || session == null || account.activeVaultSession() !== session) return
         busy = true
         error = null
@@ -70,14 +72,21 @@ internal fun RemoteActivityControl(account: RemoteAccountViewModel, onBack: () -
             try {
                 val updated = request(session)
                 if (account.activeVaultSession() === session) {
+                    unsupported = false
                     activity = updated
                     notice = message
                 }
             } catch (failure: AccountHttpException) {
                 if (failure.statusCode == 401) account.invalidateVaultSession(session)
+                if (failure.statusCode == 404 && probe && account.activeVaultSession() === session) {
+                    unsupported = true
+                    activity = null
+                }
                 error = when (failure.statusCode) {
                     401 -> "Oturum sona erdi. Yeniden giriş yap."
                     403 -> "Bu işleme erişim izni yok."
+                    404 -> if (probe) "Sunucu bu aktiflik yolunu desteklemiyor. Yerel demo kullanılabilir."
+                        else "İşlem sunucuda bulunamadı. Sunucu durumu güncellenmedi."
                     409 -> "Önce aktiflik ayarlarını kaydet."
                     else -> "Sunucu işlemi tamamlayamadı."
                 }
@@ -95,7 +104,7 @@ internal fun RemoteActivityControl(account: RemoteAccountViewModel, onBack: () -
         }
     }
 
-    LaunchedEffect(session) { run(request = client::load) }
+    LaunchedEffect(session) { run(probe = true, request = client::load) }
     AppBackground {
         Column(
             Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -110,6 +119,9 @@ internal fun RemoteActivityControl(account: RemoteAccountViewModel, onBack: () -
             if (busy) CircularProgressIndicator(color = VaultPrimary)
             error?.let { Text(it, color = Color(0xFFFF8585)) }
             notice?.let { Text(it, color = VaultPrimary) }
+            if (unsupported && session != null && account.activeVaultSession() === session) {
+                ActivitySimulation(session)
+            }
             val current = activity
             if (current != null) {
                 SettingsCard(current.phase.label, "Sunucu hesabı") {
@@ -123,16 +135,16 @@ internal fun RemoteActivityControl(account: RemoteAccountViewModel, onBack: () -
                         Text("Emanet erişimi henüz açılmadı.", color = VaultPrimary)
                     }
                     Button(
-                        onClick = { run("Aktiflik doğrulandı.", client::markActive) },
+                        onClick = { run("Aktiflik doğrulandı.", request = client::markActive) },
                         enabled = !busy && current.phase != ActivityPhase.Unconfigured,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    ) { Text("Aktifim") }
+                    ) { Text("Şimdi Aktifim") }
                 }
                 ServerActivitySettings(current, busy) { interval, waiting ->
                     run("Aktiflik ayarları kaydedildi.") { client.save(it, interval, waiting) }
                 }
             }
-            TextButton(onClick = { run(request = client::load) }, enabled = !busy) { Text("Yenile") }
+            TextButton(onClick = { run(probe = true, request = client::load) }, enabled = !busy) { Text("Yenile") }
         }
     }
 }

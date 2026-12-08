@@ -191,11 +191,9 @@ fun OtherCoordinator(
                     },
 
 
-                    onDeleteClick = {
+                    onDeleteClick = delete@{
 
-                        appState.removeOtherItem(
-                            item.id
-                        )
+                        if (!appState.removeOtherItem(item.id)) return@delete
 
 
                         selectedItemId =
@@ -280,7 +278,7 @@ fun OtherCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         title,
                         itemType,
                         recipient,
@@ -322,9 +320,7 @@ fun OtherCoordinator(
                             )
 
 
-                        appState.upsertOtherItem(
-                            updatedItem
-                        )
+                        if (!appState.upsertOtherItem(updatedItem)) return@save
 
 
                         selectedItemId =
@@ -371,9 +367,7 @@ fun OtherCoordinator(
                             )
 
 
-                        appState.upsertOtherItem(
-                            newItem
-                        )
+                        if (!appState.upsertOtherItem(newItem)) return@save
 
 
                         selectedItemId =

@@ -191,11 +191,9 @@ fun FinancialCoordinator(
                     },
 
 
-                    onDeleteClick = {
+                    onDeleteClick = delete@{
 
-                        appState.removeFinancialItem(
-                            item.id
-                        )
+                        if (!appState.removeFinancialItem(item.id)) return@delete
 
 
                         selectedFinancialItemId =
@@ -280,7 +278,7 @@ fun FinancialCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         title,
                         financialType,
                         institution,
@@ -326,9 +324,7 @@ fun FinancialCoordinator(
                             )
 
 
-                        appState.upsertFinancialItem(
-                            updatedItem
-                        )
+                        if (!appState.upsertFinancialItem(updatedItem)) return@save
 
 
                         selectedFinancialItemId =
@@ -378,9 +374,7 @@ fun FinancialCoordinator(
                             )
 
 
-                        appState.upsertFinancialItem(
-                            newItem
-                        )
+                        if (!appState.upsertFinancialItem(newItem)) return@save
 
 
                         selectedFinancialItemId =

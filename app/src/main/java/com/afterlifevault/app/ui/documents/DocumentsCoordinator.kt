@@ -223,11 +223,9 @@ fun DocumentsCoordinator(
                     // SİL
                     // =========================================
 
-                    onDeleteClick = {
+                    onDeleteClick = delete@{
 
-                        appState.removeDocument(
-                            document.id
-                        )
+                        if (!appState.removeDocument(document.id)) return@delete
 
 
                         selectedDocumentId =
@@ -320,7 +318,7 @@ fun DocumentsCoordinator(
                 // KAYDET
                 // =============================================
 
-                onSaveClick = {
+                onSaveClick = save@{
                         title,
                         recipient,
                         description,
@@ -360,9 +358,7 @@ fun DocumentsCoordinator(
 
                         // Hem Documents listesi hem genel
                         // vaultItems listesi güncellenir.
-                        appState.upsertDocument(
-                            updatedDocument
-                        )
+                        if (!appState.upsertDocument(updatedDocument)) return@save
 
 
                         selectedDocumentId =
@@ -409,9 +405,7 @@ fun DocumentsCoordinator(
                         // Tek işlemle hem belge modülüne
                         // hem genel Vekiller listesindeki
                         // emanetlere eklenir.
-                        appState.upsertDocument(
-                            newDocument
-                        )
+                        if (!appState.upsertDocument(newDocument)) return@save
 
 
                         selectedDocumentId =

@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.afterlifevault.app.BuildConfig
@@ -45,7 +46,11 @@ import com.afterlifevault.app.ui.theme.VaultOnBackground
 import com.afterlifevault.app.ui.theme.VaultPrimary
 import com.afterlifevault.app.ui.theme.VaultSurface
 import com.afterlifevault.app.ui.vault.VaultCategory
+import com.afterlifevault.app.security.LocalAssignmentStore
+import com.afterlifevault.app.ui.state.AppState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONException
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -54,12 +59,14 @@ import java.util.UUID
 @Composable
 internal fun RemotePeopleScreen(
     account: RemoteAccountViewModel,
+    appState: AppState,
     onTrustedCount: (Int) -> Unit,
     onBack: () -> Unit,
 ) {
     val client = remember { PeopleClient(BackendAccountClient(BuildConfig.API_BASE_URL)) }
     val session = remember(account) { account.activeVaultSession() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var role by remember { mutableStateOf(PersonRole.TRUSTED_CONTACT) }
     var rows by remember(role) { mutableStateOf<List<ServerPerson>?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -71,6 +78,8 @@ internal fun RemotePeopleScreen(
     var selected by remember { mutableStateOf<ServerPerson?>(null) }
     var catalog by remember { mutableStateOf<List<AssignmentItem>?>(null) }
     var assigned by remember { mutableStateOf(emptySet<UUID>()) }
+    var localAssigned by remember { mutableStateOf<Set<String>?>(null) }
+    var localError by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf<String?>(null) }
 
     suspend fun <T> request(action: suspend (BackendSession) -> T): T {
@@ -80,7 +89,7 @@ internal fun RemotePeopleScreen(
         return result
     }
 
-    fun run(action: suspend () -> Unit) {
+    fun run(missing: String = "Sunucu bu işlemi bulamadı.", action: suspend () -> Unit) {
         if (busy) return
         busy = true
         error = null
@@ -93,8 +102,9 @@ internal fun RemotePeopleScreen(
                 error = when (failure.statusCode) {
                     401 -> "Oturum sona erdi. Yeniden giriş yap."
                     403 -> "Bu işleme erişim izni yok."
-                    404 -> "Kayıt bulunamadı. Listeyi yenile."
-                    409 -> if (editor?.id != null && role == PersonRole.RECIPIENT) {
+                    404 -> if (failure.routeMissing) "Bu işlem sunucunun mevcut sürümünde desteklenmiyor." else missing
+                    405 -> "Bu işlem sunucunun mevcut sürümünde desteklenmiyor."
+                    409 -> if (role == PersonRole.RECIPIENT) {
                         "Adres kullanımda olabilir veya alıcıya bağlı emanet ya da erişim kodu bulunuyor."
                     } else "Bu e-posta adresi zaten kayıtlı."
                     422 -> "Adı ve e-posta adresini kontrol et."
@@ -122,14 +132,27 @@ internal fun RemotePeopleScreen(
         if (role == PersonRole.TRUSTED_CONTACT) onTrustedCount(people.size)
     }
 
+    fun localStore(active: BackendSession, person: ServerPerson): LocalAssignmentStore? =
+        active.userId?.let { LocalAssignmentStore(context, active.origin, it, person.id, person.email) }
+
     suspend fun loadAssignments(person: ServerPerson) {
+        catalog = null
+        assigned = emptySet()
+        localAssigned = request { active ->
+            withContext(Dispatchers.IO) { runCatching { localStore(active, person)?.read() }.getOrNull() }
+        }
+        localError = if (localAssigned == null) "Yerel atamalar okunamadı veya bu oturumda kullanılamıyor." else null
         val items = request { client.catalog(it) }
         val selection = request { client.assigned(it, person.id) }
         assigned = selection
         catalog = items
     }
 
-    LaunchedEffect(role) { run { loadPeople() } }
+    val missingPeople = if (role == PersonRole.TRUSTED_CONTACT) {
+        "Vekil işlemi bulunamadı. Sunucu sürümünü kontrol et."
+    } else "Alıcı işlemi bulunamadı."
+    val missingAssignment = "Sunucu ataması kullanılamıyor. Alıcının ve sunucu sürümünün güncel olduğunu kontrol et."
+    LaunchedEffect(role) { run(missingPeople) { loadPeople() } }
     val navigateBack: () -> Unit = {
         if (!busy && (editor != null || selected != null)) {
             editor = null
@@ -172,7 +195,7 @@ internal fun RemotePeopleScreen(
                             enabled = !busy && draft.name.isNotBlank() && draft.email.isNotBlank(),
                             onClick = {
                                 val edited = editor ?: return@Button
-                                run {
+                                run(missingPeople) {
                                     val duplicate = request { client.save(it, role, edited.id, edited.name, edited.email) }
                                     editor = null
                                     notice = if (duplicate) "Bu kayıt zaten var." else "Kayıt kaydedildi."
@@ -183,14 +206,22 @@ internal fun RemotePeopleScreen(
                     }
                 }
                 recipient != null -> {
-                    val categories = VaultCategory.entries.map { it.id to it.title } +
-                        ("files" to "Dosya Emanetleri")
+                    val localItems = localAssignmentItems(appState)
                     item {
                         Text(recipient.name, color = VaultOnBackground, style = MaterialTheme.typography.titleLarge)
-                        Text("Atama, erişim veya anahtar teslimi sağlamaz.", color = VaultOnBackground)
-                        TextButton(enabled = !busy, onClick = { run { loadAssignments(recipient) } }) { Text("Yenile") }
+                        Text("Yerel taslaklar bu cihazda saklanır. Alıcıya erişim izni vermez.", color = VaultOnBackground)
+                        Text("Sunucu atamaları yalnızca sunucuya kayıtlı emanetler içindir.", color = VaultOnBackground)
+                        localError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                        if (!busy && catalog == null) {
+                            Text("Sunucu atamaları yüklenemedi. Yerel seçimler bağımsız olarak kullanılabilir.", color = VaultOnBackground)
+                        }
+                        TextButton(enabled = !busy, onClick = { run(missingAssignment) { loadAssignments(recipient) } }) {
+                            Text("Yenile")
+                        }
                     }
-                    categories.forEach { (categoryId, categoryTitle) ->
+                    VaultCategory.entries.forEach { category ->
+                        val categoryId = category.id
+                        val categoryTitle = category.title
                         item(key = "category-$categoryId") {
                             TextButton(
                                 modifier = Modifier.fillMaxWidth(),
@@ -198,15 +229,49 @@ internal fun RemotePeopleScreen(
                             ) { Text("${if (expanded == categoryId) "▾" else "▸"} $categoryTitle", color = VaultPrimary) }
                         }
                         if (expanded == categoryId) {
-                            val entries = catalog.orEmpty().filter { it.category == categoryId }
-                            if (entries.isEmpty() && catalog != null) item { Text("Atanabilir kayıt yok.", color = VaultOnBackground) }
+                            val localEntries = localItems.filter { it.category == category }
+                            items(localEntries, key = { "local-${it.key}" }) { entry ->
+                                val isAssigned = entry.key in localAssigned.orEmpty()
+                                Surface(color = VaultSurface, modifier = Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(12.dp)) {
+                                        Text(entry.title, color = VaultOnBackground)
+                                        Text(if (isAssigned) "Yerel taslak · Seçildi" else "Bu cihazda", color = VaultPrimary)
+                                        TextButton(enabled = !busy && localAssigned != null, onClick = {
+                                            val next = localAssigned.orEmpty().intersect(localItems.map { it.key }.toSet())
+                                                .let { if (isAssigned) it - entry.key else it + entry.key }
+                                            run {
+                                                val saved = request { active ->
+                                                    withContext(Dispatchers.IO) {
+                                                        runCatching {
+                                                            requireNotNull(localStore(active, recipient)).save(next)
+                                                        }.isSuccess
+                                                    }
+                                                }
+                                                if (saved) {
+                                                    localAssigned = next
+                                                    localError = null
+                                                    notice = if (isAssigned) "Yerel taslak kaldırıldı."
+                                                        else "Yerel taslak olarak kaydedildi. Sunucuya aktarılmadı."
+                                                } else localError = "Yerel taslak kaydedilemedi. Seçim değişmedi."
+                                            }
+                                        }) { Text(if (isAssigned) "Yerel seçimi kaldır" else "Yerel taslağa ekle") }
+                                    }
+                                }
+                            }
+                            val entries = catalog.orEmpty().filter {
+                                it.category == categoryId || (category == VaultCategory.DOCUMENTS && it.category == "files")
+                            }
+                            if (entries.isEmpty() && localEntries.isEmpty()) {
+                                item { Text("Bu kategoride gösterilecek emanet yok.", color = VaultOnBackground) }
+                            }
                             items(entries, key = { it.id }) { entry ->
                                 val isAssigned = entry.id in assigned
                                 Surface(color = VaultSurface, modifier = Modifier.fillMaxWidth()) {
                                     Column(Modifier.padding(12.dp)) {
                                         Text("Emanet ${entry.id.toString().take(8)}", color = VaultOnBackground)
+                                        Text("Sunucu kaydı", color = VaultPrimary)
                                         TextButton(enabled = !busy, onClick = {
-                                            run {
+                                            run(missingAssignment) {
                                                 request { client.assign(it, recipient.id, entry.id, !isAssigned) }
                                                 assigned = if (isAssigned) assigned - entry.id else assigned + entry.id
                                                 notice = if (isAssigned) "Atama kaldırıldı." else "Emanet atandı."
@@ -238,7 +303,7 @@ internal fun RemotePeopleScreen(
                             Button(enabled = !busy, onClick = { editor = PersonDraft() }) {
                                 Text(if (role == PersonRole.TRUSTED_CONTACT) "Vekil ekle" else "Alıcı ekle")
                             }
-                            TextButton(enabled = !busy, onClick = { run { loadPeople() } }) { Text("Yenile") }
+                            TextButton(enabled = !busy, onClick = { run(missingPeople) { loadPeople() } }) { Text("Yenile") }
                         }
                     }
                     if (rows?.isEmpty() == true) item {
@@ -273,8 +338,10 @@ internal fun RemotePeopleScreen(
                                         selected = person
                                         catalog = null
                                         assigned = emptySet()
+                                        localAssigned = null
+                                        localError = null
                                         expanded = null
-                                        run { loadAssignments(person) }
+                                        run(missingAssignment) { loadAssignments(person) }
                                     }) { Text("Emanetleri ata") }
                                 }
                             }
@@ -291,7 +358,7 @@ internal fun RemotePeopleScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         deleting = null
-                        run {
+                        run(missingPeople) {
                             request { client.delete(it, role, person.id) }
                             notice = "Kayıt silindi."
                             loadPeople()
@@ -309,7 +376,7 @@ internal fun RemotePeopleScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         inviting = null
-                        run {
+                        run("Davet yolu veya kişi bulunamadı. Sunucu sürümünü kontrol et.") {
                             request { client.invite(it, role, person.id) }
                             notice = "Davet gönderildi."
                             loadPeople()
@@ -323,3 +390,20 @@ internal fun RemotePeopleScreen(
 }
 
 private data class PersonDraft(val id: UUID? = null, val name: String = "", val email: String = "")
+
+private data class LocalAssignmentItem(val category: VaultCategory, val id: String, val title: String) {
+    val key: String get() = "${category.id}:$id"
+}
+
+private fun localAssignmentItems(state: AppState): List<LocalAssignmentItem> = buildList {
+    state.lastWishes.forEach { add(LocalAssignmentItem(VaultCategory.LAST_WISHES, it.id, it.title)) }
+    state.vaultItems.filter { it.type == "Özel Mesaj" }
+        .forEach { add(LocalAssignmentItem(VaultCategory.MESSAGES, it.id, it.title)) }
+    state.mediaItems.forEach { add(LocalAssignmentItem(VaultCategory.MEDIA, it.id, it.title)) }
+    state.documents.forEach { add(LocalAssignmentItem(VaultCategory.DOCUMENTS, it.id, it.title)) }
+    state.financialItems.forEach { add(LocalAssignmentItem(VaultCategory.FINANCIAL, it.id, it.title)) }
+    state.digitalAccounts.forEach { add(LocalAssignmentItem(VaultCategory.DIGITAL_ACCOUNTS, it.id, it.title)) }
+    state.subscriptions.forEach { add(LocalAssignmentItem(VaultCategory.SUBSCRIPTIONS, it.id, it.title)) }
+    state.insuranceItems.forEach { add(LocalAssignmentItem(VaultCategory.INSURANCE, it.id, it.title)) }
+    state.otherItems.forEach { add(LocalAssignmentItem(VaultCategory.OTHER, it.id, it.title)) }
+}

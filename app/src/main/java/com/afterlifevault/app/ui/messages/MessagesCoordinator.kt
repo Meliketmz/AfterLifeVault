@@ -204,7 +204,7 @@ fun MessagesCoordinator(
                     },
 
 
-                    onDeleteClick = { messageId ->
+                    onDeleteClick = delete@{ messageId ->
 
                         // -------------------------------------
                         // Ortak AppState'ten sil.
@@ -215,9 +215,7 @@ fun MessagesCoordinator(
                         // kaldıracaktır.
                         // -------------------------------------
 
-                        appState.removeVaultItem(
-                            messageId
-                        )
+                        if (!appState.removeVaultItem(messageId)) return@delete
 
 
                         selectedMessageId =
@@ -271,7 +269,7 @@ fun MessagesCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         messageId,
                         title,
                         recipient,
@@ -327,9 +325,7 @@ fun MessagesCoordinator(
 
 
                         // Ortak AppState'e ekle.
-                        appState.upsertVaultItem(
-                            newVaultItem
-                        )
+                        if (!appState.upsertVaultItem(newVaultItem)) return@save
 
 
                         selectedMessageId =
@@ -375,9 +371,7 @@ fun MessagesCoordinator(
                                 )
 
 
-                            appState.upsertVaultItem(
-                                updatedVaultItem
-                            )
+                            if (!appState.upsertVaultItem(updatedVaultItem)) return@save
                         }
 
 

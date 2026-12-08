@@ -199,11 +199,9 @@ fun DigitalAccountsCoordinator(
                     },
 
 
-                    onDeleteClick = {
+                    onDeleteClick = delete@{
 
-                        appState.removeDigitalAccount(
-                            account.id
-                        )
+                        if (!appState.removeDigitalAccount(account.id)) return@delete
 
 
                         selectedAccountId =
@@ -288,7 +286,7 @@ fun DigitalAccountsCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         title,
                         platform,
                         accountIdentifier,
@@ -330,9 +328,7 @@ fun DigitalAccountsCoordinator(
                             )
 
 
-                        appState.upsertDigitalAccount(
-                            updatedAccount
-                        )
+                        if (!appState.upsertDigitalAccount(updatedAccount)) return@save
 
 
                         selectedAccountId =
@@ -379,9 +375,7 @@ fun DigitalAccountsCoordinator(
                             )
 
 
-                        appState.upsertDigitalAccount(
-                            newAccount
-                        )
+                        if (!appState.upsertDigitalAccount(newAccount)) return@save
 
 
                         selectedAccountId =

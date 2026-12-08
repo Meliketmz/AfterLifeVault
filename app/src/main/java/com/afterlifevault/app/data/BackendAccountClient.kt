@@ -11,7 +11,7 @@ import java.util.Locale
 import java.util.UUID
 import javax.net.ssl.HttpsURLConnection
 
-internal class AccountHttpException(val statusCode: Int) : Exception()
+internal class AccountHttpException(val statusCode: Int, val routeMissing: Boolean = false) : Exception()
 
 internal class BackendSession(
     val token: String,
@@ -141,7 +141,16 @@ internal class BackendAccountClient(
                 connection.outputStream.use { it.write(bytes) }
             }
             val status = connection.responseCode
-            if (status !in statuses) throw AccountHttpException(status)
+            if (status !in statuses) {
+                val routeMissing = status == 404 && runCatching {
+                    connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                        val buffer = CharArray(256)
+                        val count = reader.read(buffer)
+                        count > 0 && JSONObject(String(buffer, 0, count)).optString("detail") == "Not Found"
+                    } == true
+                }.getOrDefault(false)
+                throw AccountHttpException(status, routeMissing)
+            }
             val result = if (status == 204) "" else connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
                 val text = StringBuilder()
                 val buffer = CharArray(4096)

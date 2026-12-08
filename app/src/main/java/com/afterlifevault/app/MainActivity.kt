@@ -3,6 +3,14 @@ package com.afterlifevault.app
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
+import android.net.Uri
+import com.afterlifevault.app.security.LocalMediaStore
+import com.afterlifevault.app.security.LocalDraftStore
+import com.afterlifevault.app.security.LocalDraftSnapshot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -69,13 +77,76 @@ class MainActivity : ComponentActivity() {
                             appState = demoState.value,
                         )
                     }
-                    serverAccountSelected && serverAccount != null && profile != null -> key(profile.email) {
-                        MainCoordinator(account = profile, remotePeopleAccount = serverAccount, remoteVaultAccount = serverAccount.takeIf {
-                            BuildConfig.VAULT_RECOVERY_TEST_ENABLED
-                        }, onSignOut = {
-                            serverAccountSelected = false
-                            serverAccount.logout()
-                        })
+                    serverAccountSelected && serverAccount != null && profile != null -> key(profile.email, serverAccount.activeVaultSession()?.userId) {
+                        val session = serverAccount.activeVaultSession()
+                        val localStore = remember(session?.origin, session?.userId) {
+                            val id = session?.userId
+                            if (session != null && id != null && !BuildConfig.VAULT_RECOVERY_TEST_ENABLED) {
+                                LocalMediaStore(this@MainActivity, session.origin, id)
+                            } else null
+                        }
+                        val draftStore = remember(session?.origin, session?.userId, localStore) {
+                            if (session != null && localStore != null) {
+                                LocalDraftStore(this@MainActivity, session.origin, requireNotNull(session.userId))
+                            } else null
+                        }
+                        var mediaState by remember(localStore) { mutableStateOf<AppState?>(null) }
+                        var mediaReadFailed by remember(localStore) { mutableStateOf(false) }
+                        LaunchedEffect(localStore) {
+                            val loaded = if (localStore == null) emptyList() else withContext(Dispatchers.IO) {
+                                runCatching { localStore.read() }.getOrNull()
+                            }
+                            val drafts = if (draftStore == null) LocalDraftSnapshot() else withContext(Dispatchers.IO) {
+                                runCatching { draftStore.read() }.getOrNull()
+                            }
+                            mediaReadFailed = loaded == null || drafts == null
+                            val saveDrafts: (String, List<Any>) -> Boolean = { section, items ->
+                                val saved = session != null && serverAccount.activeVaultSession() === session &&
+                                    draftStore != null && drafts != null &&
+                                    runCatching { draftStore.save(section, items) }.isSuccess
+                                if (!saved) Toast.makeText(this@MainActivity,
+                                    "Emanet kaydedilemedi. Mevcut kayıtlar korundu.", Toast.LENGTH_LONG).show()
+                                saved
+                            }
+                            mediaState = AppState(false, loaded.orEmpty(),
+                                saveDrafts = if (BuildConfig.VAULT_RECOVERY_TEST_ENABLED) null else saveDrafts,
+                                drafts = drafts ?: LocalDraftSnapshot(),
+                            ) { items ->
+                                if (session != null && serverAccount.activeVaultSession() === session &&
+                                    localStore != null && loaded != null &&
+                                    runCatching {
+                                        val granted = contentResolver.persistedUriPermissions.filter { it.isReadPermission }
+                                            .map { it.uri }.toSet()
+                                        require(items.flatMap { it.attachments }.all { Uri.parse(it.uriString) in granted })
+                                        localStore.save(items)
+                                    }.isSuccess
+                                ) true else {
+                                    Toast.makeText(this@MainActivity,
+                                        "Emanet kaydedilemedi. Dosyayı kalıcı erişim veren bir konumdan seçin.",
+                                        Toast.LENGTH_LONG).show()
+                                    false
+                                }
+                            }
+                        }
+                        val state = mediaState
+                        if (state == null) {
+                            AppBackground { CircularProgressIndicator(Modifier.align(Alignment.Center)) }
+                        } else {
+                            LaunchedEffect(mediaReadFailed) {
+                                if (mediaReadFailed) Toast.makeText(this@MainActivity,
+                                    "Cihazdaki emanet kasası açılamadı. Mevcut kayıtlar korundu.", Toast.LENGTH_LONG).show()
+                            }
+                            MainCoordinator(
+                                appState = state,
+                                account = profile,
+                                remotePeopleAccount = serverAccount,
+                                remoteVaultAccount = serverAccount.takeIf { BuildConfig.VAULT_RECOVERY_TEST_ENABLED },
+                                onSignOut = {
+                                    serverAccountSelected = false
+                                    serverAccount.logout()
+                                },
+                            )
+                        }
                     }
                     serverAccount?.restoringSession == true -> AppBackground {
                         Column(

@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
@@ -353,15 +355,11 @@ private fun MediaCard(
                         Arrangement.Center
                 ) {
 
-                    Text(
-                        text =
-                            "F/V",
-                        fontSize =
-                            12.sp,
-                        fontWeight =
-                            FontWeight.Bold,
-                        color =
-                            Color(0xFFCAB8FF)
+                    val hasVideo = mediaItem.attachments.any { MediaFileRules.isVideo(it.mimeType) }
+                    Icon(
+                        if (hasVideo) Icons.Default.Videocam else Icons.Default.Photo,
+                        contentDescription = if (hasVideo) "Video" else "Fotoğraf",
+                        tint = Color(0xFFCAB8FF),
                     )
                 }
             }

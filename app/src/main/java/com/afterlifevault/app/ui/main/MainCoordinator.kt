@@ -109,7 +109,7 @@ internal fun MainCoordinator(
         }
         MainDestination.TRUSTED_CONTACTS -> {
             if (remotePeopleAccount != null) {
-                RemotePeopleScreen(remotePeopleAccount, { remoteTrustedCount = it }, goHome)
+                RemotePeopleScreen(remotePeopleAccount, appState, { remoteTrustedCount = it }, goHome)
             } else {
                 TrustedContactsCoordinator(
                     appState = appState,

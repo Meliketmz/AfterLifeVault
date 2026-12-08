@@ -610,7 +610,7 @@ fun HomeScreen(
                     ) { Text("Aktiflik Kontrolü") }
                     Text(
                         if (showRemoteTextVault) "Şifreli metin emanetlerini Kasam’dan açabilirsin."
-                        else "Sunucuya emanet kaydetme kapalı. Anahtar kurtarma hazır olana kadar taslaklar yalnızca bu oturumda tutulur.",
+                        else "Sunucuya emanet kaydetme kapalı. Emanet kayıtları bu cihazda şifreli saklanır. Ekler özgün dosyaya bağlıdır.",
                         color = Color.White.copy(alpha = 0.82f),
                         fontSize = 13.sp,
                         modifier = Modifier.padding(vertical = 8.dp),

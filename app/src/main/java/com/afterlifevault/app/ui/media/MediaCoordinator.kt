@@ -195,11 +195,9 @@ fun MediaCoordinator(
                     },
 
 
-                    onDeleteClick = {
+                    onDeleteClick = delete@{
 
-                        appState.removeMediaItem(
-                            mediaItem.id
-                        )
+                        if (!appState.removeMediaItem(mediaItem.id)) return@delete
 
 
                         selectedMediaId =
@@ -284,7 +282,7 @@ fun MediaCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         title,
                         recipient,
                         description,
@@ -322,9 +320,7 @@ fun MediaCoordinator(
                             )
 
 
-                        appState.upsertMediaItem(
-                            updatedMedia
-                        )
+                        if (!appState.upsertMediaItem(updatedMedia)) return@save
 
 
                         selectedMediaId =
@@ -368,9 +364,7 @@ fun MediaCoordinator(
                             )
 
 
-                        appState.upsertMediaItem(
-                            newMedia
-                        )
+                        if (!appState.upsertMediaItem(newMedia)) return@save
 
 
                         selectedMediaId =

@@ -163,11 +163,9 @@ fun LastWishesCoordinator(
                     },
 
 
-                    onDeleteClick = { lastWishId ->
+                    onDeleteClick = delete@{ lastWishId ->
 
-                        appState.removeLastWish(
-                            lastWishId
-                        )
+                        if (!appState.removeLastWish(lastWishId)) return@delete
 
 
                         selectedLastWishId =
@@ -221,7 +219,7 @@ fun LastWishesCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         lastWishId,
                         title,
                         recipient,
@@ -265,9 +263,7 @@ fun LastWishesCoordinator(
                             )
 
 
-                        appState.upsertLastWish(
-                            newLastWish
-                        )
+                        if (!appState.upsertLastWish(newLastWish)) return@save
 
 
                         selectedLastWishId =
@@ -308,9 +304,7 @@ fun LastWishesCoordinator(
                                 )
 
 
-                            appState.upsertLastWish(
-                                updatedLastWish
-                            )
+                            if (!appState.upsertLastWish(updatedLastWish)) return@save
                         }
 
 

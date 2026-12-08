@@ -191,11 +191,9 @@ fun SubscriptionsCoordinator(
                     },
 
 
-                    onDeleteClick = {
+                    onDeleteClick = delete@{
 
-                        appState.removeSubscription(
-                            subscription.id
-                        )
+                        if (!appState.removeSubscription(subscription.id)) return@delete
 
 
                         selectedSubscriptionId =
@@ -280,7 +278,7 @@ fun SubscriptionsCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         title,
                         service,
                         subscriptionType,
@@ -330,9 +328,7 @@ fun SubscriptionsCoordinator(
                             )
 
 
-                        appState.upsertSubscription(
-                            updatedSubscription
-                        )
+                        if (!appState.upsertSubscription(updatedSubscription)) return@save
 
 
                         selectedSubscriptionId =
@@ -385,9 +381,7 @@ fun SubscriptionsCoordinator(
                             )
 
 
-                        appState.upsertSubscription(
-                            newSubscription
-                        )
+                        if (!appState.upsertSubscription(newSubscription)) return@save
 
 
                         selectedSubscriptionId =

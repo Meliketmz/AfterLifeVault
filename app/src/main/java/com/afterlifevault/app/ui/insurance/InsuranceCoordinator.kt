@@ -191,11 +191,9 @@ fun InsuranceCoordinator(
                     },
 
 
-                    onDeleteClick = {
+                    onDeleteClick = delete@{
 
-                        appState.removeInsurance(
-                            insurance.id
-                        )
+                        if (!appState.removeInsurance(insurance.id)) return@delete
 
 
                         selectedInsuranceId =
@@ -280,7 +278,7 @@ fun InsuranceCoordinator(
                 onBackClick = goBack,
 
 
-                onSaveClick = {
+                onSaveClick = save@{
                         title,
                         company,
                         insuranceType,
@@ -334,9 +332,7 @@ fun InsuranceCoordinator(
                             )
 
 
-                        appState.upsertInsurance(
-                            updatedInsurance
-                        )
+                        if (!appState.upsertInsurance(updatedInsurance)) return@save
 
 
                         selectedInsuranceId =
@@ -392,9 +388,7 @@ fun InsuranceCoordinator(
                             )
 
 
-                        appState.upsertInsurance(
-                            newInsurance
-                        )
+                        if (!appState.upsertInsurance(newInsurance)) return@save
 
 
                         selectedInsuranceId =

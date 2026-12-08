@@ -1,6 +1,7 @@
 package com.afterlifevault.app.ui.state
 
 import androidx.compose.runtime.Composable
+import com.afterlifevault.app.security.LocalDraftSnapshot
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +31,13 @@ import com.afterlifevault.app.ui.vault.VaultItemUiModel
 import com.afterlifevault.app.ui.vault.demoVaultItems
 
 
-class AppState(private val includeDemoData: Boolean = true) {
+class AppState(
+    private val includeDemoData: Boolean = true,
+    initialMedia: List<MediaItem> = emptyList(),
+    private val saveDrafts: ((String, List<Any>) -> Boolean)? = null,
+    drafts: LocalDraftSnapshot = LocalDraftSnapshot(),
+    private val saveMedia: ((List<MediaItem>) -> Boolean)? = null,
+) {
     private inline fun <T> demoList(seed: SnapshotStateList<T>.() -> Unit): SnapshotStateList<T> =
         mutableStateListOf<T>().apply { if (includeDemoData) seed() }
 
@@ -761,6 +768,15 @@ class AppState(private val includeDemoData: Boolean = true) {
     // =========================================================
 
     init {
+        mediaItems.addAll(initialMedia)
+        vaultItems.addAll(drafts.messages)
+        documents.addAll(drafts.documents)
+        financialItems.addAll(drafts.financial)
+        digitalAccounts.addAll(drafts.accounts)
+        subscriptions.addAll(drafts.subscriptions)
+        insuranceItems.addAll(drafts.insurance)
+        lastWishes.addAll(drafts.wishes)
+        otherItems.addAll(drafts.other)
 
         documents.forEach {
 
@@ -833,7 +849,9 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertVaultItem(
         item: VaultItemUiModel
-    ) {
+    ): Boolean {
+        if (item.type == "Özel Mesaj" && !persistDraft("messages",
+                vaultItems.filter { it.type == "Özel Mesaj" }, item, item.id) { it.id }) return false
 
         val index =
             vaultItems.indexOfFirst {
@@ -857,12 +875,16 @@ class AppState(private val includeDemoData: Boolean = true) {
                 item
             )
         }
+        return true
     }
 
 
     fun removeVaultItem(
         vaultItemId: String
-    ) {
+    ): Boolean {
+        val messages = vaultItems.filter { it.type == "Özel Mesaj" }
+        if (messages.any { it.id == vaultItemId } &&
+            saveDrafts?.invoke("messages", messages.filterNot { it.id == vaultItemId }) == false) return false
 
         vaultItems.removeAll {
 
@@ -895,8 +917,18 @@ class AppState(private val includeDemoData: Boolean = true) {
                     )
             }
         }
+        return true
     }
 
+    private fun <T : Any> persistDraft(
+        section: String, current: List<T>, item: T, id: String, itemId: (T) -> String,
+    ): Boolean {
+        val save = saveDrafts ?: return true
+        val updated = current.toMutableList()
+        val index = updated.indexOfFirst { itemId(it) == id }
+        if (index >= 0) updated[index] = item else updated.add(0, item)
+        return save(section, updated)
+    }
 
     // =========================================================
     // BELGELER
@@ -904,7 +936,8 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertDocument(
         document: DocumentItem
-    ) {
+    ): Boolean {
+        if (!persistDraft("documents", documents, document, document.id) { it.id }) return false
 
         val index =
             documents.indexOfFirst {
@@ -931,12 +964,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             document.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeDocument(
         documentId: String
-    ) {
+    ): Boolean {
+        if (saveDrafts?.invoke("documents", documents.filterNot { it.id == documentId }) == false) return false
 
         documents.removeAll {
             it.id == documentId
@@ -945,6 +980,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             documentId
         )
+        return true
     }
 
 
@@ -954,7 +990,8 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertFinancialItem(
         financialItem: FinancialItem
-    ) {
+    ): Boolean {
+        if (!persistDraft("financial", financialItems, financialItem, financialItem.id) { it.id }) return false
 
         val index =
             financialItems.indexOfFirst {
@@ -981,12 +1018,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             financialItem.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeFinancialItem(
         financialItemId: String
-    ) {
+    ): Boolean {
+        if (saveDrafts?.invoke("financial", financialItems.filterNot { it.id == financialItemId }) == false) return false
 
         financialItems.removeAll {
             it.id == financialItemId
@@ -995,6 +1034,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             financialItemId
         )
+        return true
     }
 
 
@@ -1004,7 +1044,8 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertDigitalAccount(
         digitalAccount: DigitalAccountItem
-    ) {
+    ): Boolean {
+        if (!persistDraft("accounts", digitalAccounts, digitalAccount, digitalAccount.id) { it.id }) return false
 
         val index =
             digitalAccounts.indexOfFirst {
@@ -1031,12 +1072,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             digitalAccount.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeDigitalAccount(
         digitalAccountId: String
-    ) {
+    ): Boolean {
+        if (saveDrafts?.invoke("accounts", digitalAccounts.filterNot { it.id == digitalAccountId }) == false) return false
 
         digitalAccounts.removeAll {
             it.id == digitalAccountId
@@ -1045,6 +1088,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             digitalAccountId
         )
+        return true
     }
 
 
@@ -1054,7 +1098,8 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertSubscription(
         subscription: SubscriptionItem
-    ) {
+    ): Boolean {
+        if (!persistDraft("subscriptions", subscriptions, subscription, subscription.id) { it.id }) return false
 
         val index =
             subscriptions.indexOfFirst {
@@ -1081,12 +1126,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             subscription.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeSubscription(
         subscriptionId: String
-    ) {
+    ): Boolean {
+        if (saveDrafts?.invoke("subscriptions", subscriptions.filterNot { it.id == subscriptionId }) == false) return false
 
         subscriptions.removeAll {
             it.id == subscriptionId
@@ -1095,6 +1142,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             subscriptionId
         )
+        return true
     }
 
 
@@ -1104,7 +1152,8 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertInsurance(
         insurance: InsuranceItem
-    ) {
+    ): Boolean {
+        if (!persistDraft("insurance", insuranceItems, insurance, insurance.id) { it.id }) return false
 
         val index =
             insuranceItems.indexOfFirst {
@@ -1131,12 +1180,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             insurance.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeInsurance(
         insuranceId: String
-    ) {
+    ): Boolean {
+        if (saveDrafts?.invoke("insurance", insuranceItems.filterNot { it.id == insuranceId }) == false) return false
 
         insuranceItems.removeAll {
             it.id == insuranceId
@@ -1145,6 +1196,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             insuranceId
         )
+        return true
     }
 
 
@@ -1154,7 +1206,8 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertLastWish(
         lastWish: LastWishItem
-    ) {
+    ): Boolean {
+        if (!persistDraft("wishes", lastWishes, lastWish, lastWish.id) { it.id }) return false
 
         val index =
             lastWishes.indexOfFirst {
@@ -1181,12 +1234,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             lastWish.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeLastWish(
         lastWishId: String
-    ) {
+    ): Boolean {
+        if (saveDrafts?.invoke("wishes", lastWishes.filterNot { it.id == lastWishId }) == false) return false
 
         lastWishes.removeAll {
             it.id == lastWishId
@@ -1195,6 +1250,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             lastWishId
         )
+        return true
     }
 
 
@@ -1204,7 +1260,11 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertMediaItem(
         mediaItem: MediaItem
-    ) {
+    ): Boolean {
+        val updated = mediaItems.toMutableList()
+        val existing = updated.indexOfFirst { it.id == mediaItem.id }
+        if (existing >= 0) updated[existing] = mediaItem else updated.add(0, mediaItem)
+        if (saveMedia?.invoke(updated) == false) return false
 
         val index =
             mediaItems.indexOfFirst {
@@ -1231,12 +1291,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             mediaItem.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeMediaItem(
         mediaItemId: String
-    ) {
+    ): Boolean {
+        if (saveMedia?.invoke(mediaItems.filterNot { it.id == mediaItemId }) == false) return false
 
         mediaItems.removeAll {
             it.id == mediaItemId
@@ -1245,6 +1307,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             mediaItemId
         )
+        return true
     }
 
 
@@ -1254,7 +1317,8 @@ class AppState(private val includeDemoData: Boolean = true) {
 
     fun upsertOtherItem(
         otherItem: OtherItem
-    ) {
+    ): Boolean {
+        if (!persistDraft("other", otherItems, otherItem, otherItem.id) { it.id }) return false
 
         val index =
             otherItems.indexOfFirst {
@@ -1281,12 +1345,14 @@ class AppState(private val includeDemoData: Boolean = true) {
         upsertVaultItem(
             otherItem.toVaultItemUiModel()
         )
+        return true
     }
 
 
     fun removeOtherItem(
         otherItemId: String
-    ) {
+    ): Boolean {
+        if (saveDrafts?.invoke("other", otherItems.filterNot { it.id == otherItemId }) == false) return false
 
         otherItems.removeAll {
             it.id == otherItemId
@@ -1295,6 +1361,7 @@ class AppState(private val includeDemoData: Boolean = true) {
         removeVaultItem(
             otherItemId
         )
+        return true
     }
 
 
